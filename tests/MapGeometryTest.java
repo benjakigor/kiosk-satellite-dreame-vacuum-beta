@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: Apache-2.0
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import io.github.benjakigor.dreamevacuum.MapGeometry;
+
+/** Checks the map maths with the numbers of a real Dreame camera. Run with {@code java -ea}. */
+public final class MapGeometryTest {
+    static Map<String, Object> point(int x, int y) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("x", x);
+        m.put("y", y);
+        return m;
+    }
+
+    static Map<String, Object> calibration(int vx, int vy, int mx, int my) {
+        Map<String, Object> m = new HashMap<>();
+        m.put("vacuum", point(vx, vy));
+        m.put("map", point(mx, my));
+        return m;
+    }
+
+    static Map<String, Object> room(int id, String name, int x0, int y0, int x1, int y1) {
+        Map<String, Object> r = new HashMap<>();
+        r.put("room_id", id); r.put("name", name);
+        r.put("x0", x0); r.put("y0", y0); r.put("x1", x1); r.put("y1", y1);
+        return r;
+    }
+
+    public static void main(String[] unused) {
+        byte[] png = new byte[24];
+        int[] signature = {0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        for (int i = 0; i < 8; i++) png[i] = (byte) signature[i];
+        png[18] = 0x02; png[19] = 0x58;   // width 600
+        png[22] = 0x02; png[23] = (byte) 0xBC;   // height 700
+        int[] size = MapGeometry.pngSize(png, 24);
+        assert size != null && size[0] == 600 && size[1] == 700;
+        assert MapGeometry.pngSize(new byte[24], 24) == null;
+        assert MapGeometry.pngSize(png, 10) == null;
+
+        Map<String, Object> rooms = new HashMap<>();
+        rooms.put("1", room(1, "Kitchen", -1850, 800, 4200, 8800));
+        rooms.put("2", room(2, "Bathroom", 3100, -450, 4750, 1400));
+        Map<String, Object> attributes = new HashMap<>();
+        attributes.put("rooms", rooms);
+        attributes.put("calibration_points", Arrays.asList(calibration(0, 0, 357, 221), calibration(1000, 0, 317, 221), calibration(0, 1000, 357, 261)));
+        Map<String, Object> data = MapGeometry.zones(attributes, 600, 700);
+        assert data != null && Integer.valueOf(600).equals(data.get("w"));
+        List<?> zones = (List<?>) data.get("rects");
+        assert zones.size() == 2;
+        // The kitchen box is the bigger one, so it comes first: x 189..431, y 253..573.
+        Map<?, ?> kitchen = (Map<?, ?>) zones.get(0);
+        assert Integer.valueOf(1).equals(kitchen.get("id")) : kitchen;
+        assert Math.abs(((Number) kitchen.get("x")).doubleValue() - 189) < 0.2 : kitchen;
+        assert Math.abs(((Number) kitchen.get("y")).doubleValue() - 253) < 0.2 : kitchen;
+        assert Math.abs(((Number) kitchen.get("w")).doubleValue() - 242) < 0.2 : kitchen;
+        assert Math.abs(((Number) kitchen.get("h")).doubleValue() - 320) < 0.2 : kitchen;
+
+        // A map turned the other way (the vacuum x axis runs down the picture) keeps boxes inside the picture.
+        attributes.put("calibration_points", Arrays.asList(calibration(0, 0, 100, 100), calibration(1000, 0, 100, 140), calibration(0, 1000, 60, 100)));
+        data = MapGeometry.zones(attributes, 600, 700);
+        assert data != null;
+        for (Object z : (List<?>) data.get("rects")) {
+            Map<?, ?> zone = (Map<?, ?>) z;
+            assert ((Number) zone.get("x")).doubleValue() >= 0 && ((Number) zone.get("y")).doubleValue() >= 0;
+            assert ((Number) zone.get("x")).doubleValue() + ((Number) zone.get("w")).doubleValue() <= 600.01;
+        }
+
+        // Missing calibration or rooms give no data instead of a wrong map.
+        attributes.put("calibration_points", new ArrayList<Object>());
+        assert MapGeometry.zones(attributes, 600, 700) == null;
+        assert MapGeometry.zones(Collections.<String, Object>emptyMap(), 600, 700) == null;
+        System.out.println("MapGeometryTest OK");
+    }
+}

@@ -1,0 +1,941 @@
+{
+  "type": "column",
+  "gap": 14,
+  "let": {
+    "st": "=entity.state",
+    "bat": "=round(entity.attributes.battery ?? 0)",
+    "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
+    "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused'",
+    "mp": "=entity.attributes.selected_map",
+    "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+    "floors": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_selected_map', 'options') ?? []",
+    "here": "=find(rooms, r => r.id == entity.attributes.current_segment)",
+    "mode": "=state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode')",
+    "selon": "=true",
+    "sel": "=data.dreame.sel ?? []",
+    "nsel": "=len(filter(rooms, r => contains(sel, entity.id + '|' + mp + '|' + r.id)))"
+  },
+  "children": [
+    {
+      "type": "text",
+      "text": "Map · tap rooms to select",
+      "weight": "semibold"
+    },
+    {
+      "type": "box",
+      "radius": 14,
+      "clip": true,
+      "fill": "skin.box",
+      "visible": "=config.show_map != false",
+      "child": {
+        "type": "row",
+        "justify": "center",
+        "children": [
+          {
+            "type": "stack",
+            "height": "=(config.popup_map ?? 400)",
+            "children": [
+              {
+                "type": "image",
+                "position": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
+                },
+                "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
+                "fit": "contain",
+                "visible": "=data.dreame.map == null"
+              },
+              {
+                "type": "vector",
+                "position": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
+                },
+                "fit": "contain",
+                "visible": "=config.map_select != false && data.dreame.map != null && data.dreame.map.vacuum == entity.id",
+                "ops": [
+                  {
+                    "type": "repeat",
+                    "items": "=data.dreame.map.prects ?? []",
+                    "as": "z",
+                    "ops": [
+                      {
+                        "type": "rect",
+                        "x": "=(z.x) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.y) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "w": "=(z.w) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "h": "=(z.h) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "opacity": 0.55,
+                        "fill": "=z.id % 6 == 0 ? 'red' : (z.id % 6 == 1 ? 'green' : (z.id % 6 == 2 ? 'blue' : (z.id % 6 == 3 ? 'amber' : (z.id % 6 == 4 ? 'purple' : 'cyan'))))",
+                        "visible": "=true"
+                      },
+                      {
+                        "type": "rect",
+                        "x": "=(z.x) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.y) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "w": "=(z.w) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "h": "=(z.h) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "fill": "=alpha(skin.primary, 0.42)",
+                        "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
+                      },
+                      {
+                        "type": "hit",
+                        "x": "=(z.x) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.y) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "w": "=(z.w) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "h": "=(z.h) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "tap": {
+                          "action": "navigate",
+                          "navigation_path": "='ks://plugin/dreame-vacuum-beta/toggle/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + z.id"
+                        },
+                        "hold": {
+                          "action": "perform-action",
+                          "perform_action": "dreame_vacuum.vacuum_clean_segment",
+                          "target": {
+                            "entity_id": "=entity.id"
+                          },
+                          "data": {
+                            "segments": "=z.id",
+                            "repeats": "=data.dreame.repeats ?? 1"
+                          },
+                          "confirmation": {
+                            "text": "='Clean ' + z.name + ' now?'"
+                          }
+                        },
+                        "visible": "=!showmap"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "rect",
+                    "x": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=(data.dreame.map.bw) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "rect",
+                    "x": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=(data.dreame.map.bh - 2) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=(data.dreame.map.bw) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "rect",
+                    "x": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=(data.dreame.map.bh) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "rect",
+                    "x": "=(data.dreame.map.bw - 2) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "y": "=0 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "w": "=2 * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "h": "=(data.dreame.map.bh) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "fill": "red",
+                    "visible": "=config.debug == true"
+                  },
+                  {
+                    "type": "repeat",
+                    "items": "=data.dreame.map.pcenters ?? []",
+                    "as": "z",
+                    "ops": [
+                      {
+                        "type": "text",
+                        "x": "=(z.cx) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "y": "=(z.cy) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "text": "=config.debug == true ? z.id + ' ' + z.name : z.name",
+                        "size": "=(data.dreame.map.fs * 1.4) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "align": "center",
+                        "baseline": "middle",
+                        "fill": "white",
+                        "visible": "=true"
+                      },
+                      {
+                        "type": "icon",
+                        "cx": "=(z.cx) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "cy": "=(z.cy) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "size": "=(data.dreame.map.fs * 1.8) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                        "icon": "mdi:check-circle",
+                        "fill": "skin.primary",
+                        "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "box",
+                "position": {
+                  "left": 8,
+                  "bottom": 8,
+                  "right": 8
+                },
+                "visible": "=(config.map_select != false && data.dreame.hint != null && data.dreame.map == null) || config.debug == true",
+                "padding": [
+                  4,
+                  8
+                ],
+                "radius": 8,
+                "fill": "=alpha(skin.card, 0.75)",
+                "child": {
+                  "type": "text",
+                  "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') : 'Map selection off: ' + data.dreame.hint",
+                  "size": "=size.state",
+                  "color": "skin.muted",
+                  "max_lines": 6
+                }
+              },
+              {
+                "type": "repeat",
+                "items": "=floors",
+                "direction": "row",
+                "gap": 6,
+                "position": {
+                  "left": 8,
+                  "top": 8
+                },
+                "visible": "=len(floors) > 1 && !showmap",
+                "template": {
+                  "type": "box",
+                  "padding": [
+                    9,
+                    14
+                  ],
+                  "radius": 14,
+                  "animate": 200,
+                  "fill": "=item == mp ? alpha(skin.primary, 0.28) : skin.box",
+                  "tap": {
+                    "action": "perform-action",
+                    "perform_action": "select.select_option",
+                    "target": {
+                      "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_selected_map'"
+                    },
+                    "data": {
+                      "option": "=item"
+                    }
+                  },
+                  "child": {
+                    "type": "row",
+                    "gap": 8,
+                    "align": "center",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "icon": "mdi:layers-outline",
+                        "size": 20,
+                        "color": "=item == mp ? skin.primary : skin.text"
+                      },
+                      {
+                        "type": "text",
+                        "text": "=item",
+                        "size": "=size.state",
+                        "color": "=item == mp ? skin.primary : skin.text"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "box",
+                "position": {
+                  "right": 8,
+                  "top": 8
+                },
+                "padding": 8,
+                "radius": 20,
+                "visible": "=!showmap",
+                "fill": "=alpha(skin.card, 0.75)",
+                "tap": {
+                  "action": "perform-action",
+                  "perform_action": "select.select_option",
+                  "target": {
+                    "entity_id": "='select.' + (config.prefix ?? 'l10s_pro') + '_map_rotation'"
+                  },
+                  "data": {
+                    "option": "=str((num(state('select.' + (config.prefix ?? 'l10s_pro') + '_map_rotation')) + 90) % 360)"
+                  }
+                },
+                "child": {
+                  "type": "icon",
+                  "icon": "mdi:rotate-right",
+                  "size": 22,
+                  "color": "skin.text"
+                }
+              }
+            ],
+            "width": "=(config.popup_map ?? 400) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
+          }
+        ]
+      }
+    },
+    {
+      "type": "text",
+      "text": "Consumables · long press to reset",
+      "weight": "semibold"
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_main_brush'"
+        },
+        "confirmation": {
+          "text": "Reset the main brush counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.main_brush_left ?? 0)",
+        "h": "=entity.attributes.main_brush_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:brush",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Main brush · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_side_brush'"
+        },
+        "confirmation": {
+          "text": "Reset the side brush counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.side_brush_left ?? 0)",
+        "h": "=entity.attributes.side_brush_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:broom",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Side brush · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_filter'"
+        },
+        "confirmation": {
+          "text": "Reset the filter counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.filter_left ?? 0)",
+        "h": "=entity.attributes.filter_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:air-filter",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Filter · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_mop_pad'"
+        },
+        "confirmation": {
+          "text": "Reset the mop pad counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.mop_pad_left ?? 0)",
+        "h": "=entity.attributes.mop_pad_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:water-outline",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Mop pad · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "hold": {
+        "action": "perform-action",
+        "perform_action": "button.press",
+        "target": {
+          "entity_id": "='button.' + (config.prefix ?? 'l10s_pro') + '_reset_sensor'"
+        },
+        "confirmation": {
+          "text": "Reset the sensors counter? Only after replacing or cleaning it."
+        }
+      },
+      "let": {
+        "v": "=round(entity.attributes.sensor_dirty_left ?? 0)",
+        "h": "=entity.attributes.sensor_dirty_time_left ?? 0",
+        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+      },
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:eye-outline",
+          "size": 24,
+          "color": "=c"
+        },
+        {
+          "type": "column",
+          "flex": 1,
+          "gap": 4,
+          "align": "stretch",
+          "children": [
+            {
+              "type": "text",
+              "text": "='Sensors · ' + h + ' h left'",
+              "size": "=size.state"
+            },
+            {
+              "type": "progress",
+              "value": "=v / 100",
+              "color": "=c",
+              "track": "=alpha(skin.muted, 0.2)",
+              "height": 6,
+              "radius": 3,
+              "animate": 400
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "=v + '%'",
+          "weight": "medium"
+        }
+      ]
+    },
+    {
+      "type": "text",
+      "text": "Settings",
+      "weight": "semibold"
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:rug",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_boost') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Carpet boost",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_boost')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_boost'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:eye-check-outline",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_recognition') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Carpet recognition",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_recognition')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_recognition'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:rug",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_avoidance') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Carpet avoidance",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_avoidance')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_carpet_avoidance'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:cone",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_obstacle_avoidance') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Obstacle avoidance",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_obstacle_avoidance')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_obstacle_avoidance'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:water-sync",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_tight_mopping') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Tight mopping",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_tight_mopping')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_tight_mopping'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:play-pause",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_resume_cleaning') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Resume cleaning after charging",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_resume_cleaning')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_resume_cleaning'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:tune-variant",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_customized_cleaning') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Customized cleaning (per-room settings)",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_customized_cleaning')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_customized_cleaning'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:sort-numeric-ascending",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_cleaning_sequence') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Cleaning sequence",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_cleaning_sequence')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_cleaning_sequence'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:layers-triple-outline",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_multi_floor_map') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Multi-floor map",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_multi_floor_map')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_multi_floor_map'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:moon-waning-crescent",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_dnd') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "='Do not disturb · ' + slice(state('time.' + (config.prefix ?? 'l10s_pro') + '_dnd_start') ?? '--', 0, 5) + ' - ' + slice(state('time.' + (config.prefix ?? 'l10s_pro') + '_dnd_end') ?? '--', 0, 5)",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_dnd')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_dnd'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:lock-outline",
+          "size": 22,
+          "color": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_child_lock') ? skin.primary : skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "Child lock",
+          "flex": 1,
+          "size": "=size.state"
+        },
+        {
+          "type": "toggle",
+          "value": "=state('switch.' + (config.prefix ?? 'l10s_pro') + '_child_lock')",
+          "on_change": {
+            "action": "perform-action",
+            "perform_action": "switch.toggle",
+            "target": {
+              "entity_id": "='switch.' + (config.prefix ?? 'l10s_pro') + '_child_lock'"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "row",
+      "gap": 12,
+      "align": "center",
+      "children": [
+        {
+          "type": "icon",
+          "icon": "mdi:volume-high",
+          "size": 22,
+          "color": "skin.muted"
+        },
+        {
+          "type": "text",
+          "text": "='Voice volume · ' + (state('number.' + (config.prefix ?? 'l10s_pro') + '_volume') ?? 0) + '%'",
+          "size": "=size.state",
+          "flex": 1
+        }
+      ]
+    },
+    {
+      "type": "slider",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "value": "=num(state('number.' + (config.prefix ?? 'l10s_pro') + '_volume') ?? 0)",
+      "on_change": {
+        "action": "perform-action",
+        "perform_action": "number.set_value",
+        "target": {
+          "entity_id": "='number.' + (config.prefix ?? 'l10s_pro') + '_volume'"
+        },
+        "data": {
+          "value": "=value"
+        }
+      }
+    },
+    {
+      "type": "text",
+      "color": "skin.muted",
+      "size": "=size.state",
+      "text": "='Total ' + fixed(entity.attributes.total_cleaned_area ?? 0, 0) + ' m² · ' + (entity.attributes.cleaning_count ?? 0) + ' cleanings · last ' + ago(state('sensor.' + (config.prefix ?? 'l10s_pro') + '_cleaning_history')) + ' · firmware ' + (entity.attributes.firmware_version ?? '?')"
+    }
+  ]
+}

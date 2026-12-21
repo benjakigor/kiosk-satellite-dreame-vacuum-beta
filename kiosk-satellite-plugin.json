@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "apiVersion": 1,
+  "id": "dreame-vacuum-beta",
+  "name": "Dreame Vacuum Card Beta",
+  "version": "0.10.18",
+  "icon": "icon.png",
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.12.18",
+  "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
+  "author": "benjakigor",
+  "license": "Apache-2.0",
+  "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
+  "capabilities": [
+    "dashboard.card",
+    "host.read",
+    "ha"
+  ],
+  "settings": [
+    {
+      "key": "vacuum",
+      "type": "entity",
+      "title": "Vacuum",
+      "default": "vacuum.l10s_pro",
+      "domains": [
+        "vacuum"
+      ],
+      "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."
+    },
+    {
+      "key": "haUrl",
+      "type": "string",
+      "title": "Home Assistant URL",
+      "default": "",
+      "description": "Optional. Leave empty to use the Home Assistant address Kiosk Satellite already has. Used to download the map camera's picture when the map changes, to find the rooms' shapes for touching. Nothing else is fetched."
+    }
+  ],
+  "commands": [
+    {
+      "id": "toggle",
+      "title": "Toggle room selection"
+    },
+    {
+      "id": "all",
+      "title": "Select all rooms"
+    },
+    {
+      "id": "clear",
+      "title": "Clear room selection"
+    },
+    {
+      "id": "clean",
+      "title": "Clean selected rooms"
+    },
+    {
+      "id": "start",
+      "title": "Start cleaning"
+    },
+    {
+      "id": "map",
+      "title": "Show or hide the map"
+    },
+    {
+      "id": "repeats",
+      "title": "Set cleaning times"
+    }
+  ],
+  "dashboard": {
+    "cards": [
+      {
+        "key": "vacuum",
+        "name": "Dreame Vacuum Beta",
+        "description": "Status, controls, mode, suction, water, rooms per floor and settings.",
+        "icon": "mdi:robot-vacuum",
+        "group": "controls",
+        "template": "cards/vacuum.json",
+        "size": {
+          "columns": 12,
+          "rows": "auto"
+        },
+        "popup": {
+          "template": "cards/vacuum-details.json",
+          "name": "Vacuum",
+          "icon": "mdi:robot-vacuum"
+        },
+        "settings": [
+          {
+            "key": "entity",
+            "type": "entity",
+            "name": "Vacuum",
+            "domains": [
+              "vacuum"
+            ],
+            "default": "vacuum.l10s_pro"
+          },
+          {
+            "key": "label",
+            "type": "text",
+            "name": "Label",
+            "placeholder": "From the entity"
+          },
+          {
+            "key": "prefix",
+            "type": "text",
+            "name": "Entity prefix",
+            "default": "l10s_pro",
+            "placeholder": "Object id of the vacuum, e.g. l10s_pro"
+          },
+          {
+            "key": "show_map",
+            "type": "switch",
+            "name": "Show map",
+            "default": true
+          },
+          {
+            "key": "map_select",
+            "type": "switch",
+            "name": "Select rooms on the map",
+            "default": true
+          },
+          {
+            "key": "popup_map",
+            "type": "number",
+            "name": "Big map height (popup)",
+            "min": 200,
+            "max": 900,
+            "step": 20,
+            "default": 400
+          },
+          {
+            "key": "show_picture",
+            "type": "switch",
+            "name": "Show camera picture",
+            "default": true
+          },
+          {
+            "key": "debug",
+            "type": "switch",
+            "name": "Debug: colour every room",
+            "default": false
+          },
+          {
+            "key": "map_height",
+            "type": "number",
+            "name": "Map height (set while cleaning)",
+            "min": 120,
+            "max": 900,
+            "step": 20,
+            "default": 400
+          }
+        ]
+      }
+    ]
+  }
+}
