@@ -378,6 +378,25 @@ def _size(n):
         for v in n: _size(v)
 _size(_big)
 # the drawing is scaled by the card's own arithmetic, not by view_box, so size = setting
+def _markers(n):
+    if isinstance(n, dict):
+        if n.get("type") == "vector":
+            sh = lambda k: f"=(data.dreame.{k}.x - (data.dreame.map.bx ?? 0))"
+            sv = lambda k: f"=(data.dreame.{k}.y - (data.dreame.map.by ?? 0))"
+            on = lambda k: f"=data.dreame.{k} != null && data.dreame.map.vacuum == entity.id"
+            n["ops"] += [
+                {"type": "icon", "cx": sh("charger"), "cy": sv("charger"), "size": "=data.dreame.map.fs * 2.2",
+                 "icon": "mdi:home-lightning-bolt", "fill": "amber", "visible": on("charger")},
+                {"type": "circle", "cx": sh("robot"), "cy": sv("robot"), "r": "=data.dreame.map.fs * 1.5",
+                 "fill": "white", "visible": on("robot")},
+                {"type": "icon", "cx": sh("robot"), "cy": sv("robot"), "size": "=data.dreame.map.fs * 2.4",
+                 "icon": "mdi:robot-vacuum", "fill": "skin.primary", "visible": on("robot")},
+            ]
+            return
+        for v in n.values(): _markers(v)
+    elif isinstance(n, list):
+        for v in n: _markers(v)
+_markers(_big)
 _K = "((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))"
 def _sc(v):
     if isinstance(v, str) and v.startswith("="):
@@ -387,7 +406,7 @@ def _scale_ops(ops):
     for op in ops:
         if op.get("type") == "repeat":
             _scale_ops(op["ops"]); continue
-        for k in ("x", "y", "w", "h", "cx", "cy", "size"):
+        for k in ("x", "y", "w", "h", "cx", "cy", "r", "size"):
             if k in op: op[k] = _sc(op[k])
 def _scale(n):
     if isinstance(n, dict):
@@ -440,7 +459,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.10.18", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.11.0", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",

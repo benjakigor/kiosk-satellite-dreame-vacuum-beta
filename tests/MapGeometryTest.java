@@ -73,6 +73,19 @@ public final class MapGeometryTest {
         attributes.put("calibration_points", new ArrayList<Object>());
         assert MapGeometry.zones(attributes, 600, 700) == null;
         assert MapGeometry.zones(Collections.<String, Object>emptyMap(), 600, 700) == null;
+        // The robot and the charger as text "(x, y, a = angle)" or as a map land where the calibration puts them.
+        Map<String, Object> markerAttributes = new HashMap<>();
+        markerAttributes.put("calibration_points", Arrays.asList(calibration(0, 0, 437, 434), calibration(1000, 0, 437, 354), calibration(0, 1000, 357, 434)));
+        markerAttributes.put("vacuum_position", "(-3, -196, a = 271)");
+        Map<String, Object> place = MapGeometry.marker(markerAttributes, "vacuum_position");
+        assert place != null && ((Number) place.get("x")).intValue() == 453 && ((Number) place.get("y")).intValue() == 434 : place;
+        Map<String, Object> asMap = new HashMap<>();
+        asMap.put("x", -3); asMap.put("y", -196);
+        markerAttributes.put("charger_position", asMap);
+        assert MapGeometry.marker(markerAttributes, "charger_position") != null;
+        markerAttributes.put("vacuum_position", "unknown");
+        assert MapGeometry.marker(markerAttributes, "vacuum_position") == null;
+        assert MapGeometry.marker(Collections.<String, Object>emptyMap(), "vacuum_position") == null;
         System.out.println("MapGeometryTest OK");
     }
 }

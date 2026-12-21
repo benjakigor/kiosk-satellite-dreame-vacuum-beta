@@ -42,6 +42,8 @@ public final class DreamePlugin implements KioskPlugin {
     private PluginHost host;
     private final Set<String> selected = new LinkedHashSet<>();
     private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private Map<String, Object> robot;      // the robot and the charger in picture pixels, null when unknown
+    private Map<String, Object> charger;
     private boolean showMap;        // the person asked for the map while the vacuum is idle
     private int repeats = 1;        // cleaning times for the next run, 1 to 3
     private String vacuum = "";
@@ -95,9 +97,22 @@ public final class DreamePlugin implements KioskPlugin {
         Map<?, ?> attrs = (Map<?, ?>) attributes;
         Object path = attrs.get("entity_picture");
         String sig = MapGeometry.signature(attrs);
+        Map<String, Object> nowRobot = null, nowCharger = null;
+        try {
+            nowRobot = MapGeometry.marker(attrs, "vacuum_position");
+            nowCharger = MapGeometry.marker(attrs, "charger_position");
+        } catch (Throwable ignored) {
+            // markers are optional
+        }
         synchronized (this) {
             if (path instanceof String) picture = (String) path;
-            if (sig.equals(signature)) return;
+            boolean moved = !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
+            robot = nowRobot;
+            charger = nowCharger;
+            if (sig.equals(signature)) {
+                if (moved) publish();
+                return;
+            }
             signature = sig;
         }
         network.execute(() -> measure(attrs, sig));
@@ -483,6 +498,8 @@ public final class DreamePlugin implements KioskPlugin {
             data.put("sel", new ArrayList<Object>(selected));
             data.put("repeats", repeats);
             data.put("showmap", showMap);
+            if (robot != null) data.put("robot", robot);
+            if (charger != null) data.put("charger", charger);
             if (mapData != null) data.put("map", mapData);
             else if (hint != null) data.put("hint", hint.length() > 160 ? hint.substring(0, 160) : hint);
             host.publishCardData("dreame", data);

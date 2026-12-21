@@ -172,6 +172,32 @@
                         "visible": "=contains(data.dreame.sel ?? [], entity.id + '|' + entity.attributes.selected_map + '|' + z.id)"
                       }
                     ]
+                  },
+                  {
+                    "type": "icon",
+                    "cx": "=((data.dreame.charger.x - (data.dreame.map.bx ?? 0))) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "cy": "=((data.dreame.charger.y - (data.dreame.map.by ?? 0))) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "size": "=(data.dreame.map.fs * 2.2) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "icon": "mdi:home-lightning-bolt",
+                    "fill": "amber",
+                    "visible": "=data.dreame.charger != null && data.dreame.map.vacuum == entity.id"
+                  },
+                  {
+                    "type": "circle",
+                    "cx": "=((data.dreame.robot.x - (data.dreame.map.bx ?? 0))) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "cy": "=((data.dreame.robot.y - (data.dreame.map.by ?? 0))) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "r": "=(data.dreame.map.fs * 1.5) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "fill": "white",
+                    "visible": "=data.dreame.robot != null && data.dreame.map.vacuum == entity.id"
+                  },
+                  {
+                    "type": "icon",
+                    "cx": "=((data.dreame.robot.x - (data.dreame.map.bx ?? 0))) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "cy": "=((data.dreame.robot.y - (data.dreame.map.by ?? 0))) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "size": "=(data.dreame.map.fs * 2.4) * ((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))",
+                    "icon": "mdi:robot-vacuum",
+                    "fill": "skin.primary",
+                    "visible": "=data.dreame.robot != null && data.dreame.map.vacuum == entity.id"
                   }
                 ]
               },

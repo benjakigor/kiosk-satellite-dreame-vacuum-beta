@@ -109,6 +109,47 @@ public final class MapGeometry {
         return boxes.isEmpty() || boxes.size() > 60 ? null : boxes;
     }
 
+    /** Picture pixels per vacuum unit: {originX, originY, ax, ay, bx, by}, or null without usable calibration points. */
+    static double[] calibration(Map<?, ?> attributes) {
+        Object calibration = attributes.get("calibration_points");
+        if (!(calibration instanceof List) || ((List<?>) calibration).size() < 3) return null;
+        double[] mo = null, mx = null, my = null;
+        for (Object entry : (List<?>) calibration) {
+            double[] v = point(entry, "vacuum"), m = point(entry, "map");
+            if (v == null || m == null) continue;
+            if (v[0] == 0 && v[1] == 0) mo = m;
+            else if (v[0] == 1000 && v[1] == 0) mx = m;
+            else if (v[0] == 0 && v[1] == 1000) my = m;
+        }
+        if (mo == null || mx == null || my == null) return null;
+        return new double[] {mo[0], mo[1], (mx[0] - mo[0]) / 1000, (mx[1] - mo[1]) / 1000,
+                (my[0] - mo[0]) / 1000, (my[1] - mo[1]) / 1000};
+    }
+
+    /** A position attribute such as {@code {x, y, a}} or the text {@code (-3, -196, a = 271)} as {x, y}, else null. */
+    static double[] position(Object value) {
+        if (value instanceof Map) {
+            double x = num(((Map<?, ?>) value).get("x")), y = num(((Map<?, ?>) value).get("y"));
+            return Double.isNaN(x) || Double.isNaN(y) ? null : new double[] {x, y};
+        }
+        if (value instanceof String) {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\\(\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)").matcher(((String) value).trim());
+            if (m.find()) return new double[] {Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2))};
+        }
+        return null;
+    }
+
+    /** The robot's or the charger's place in the picture as {x, y} with whole pixels, or null when it is unknown. */
+    public static Map<String, Object> marker(Map<?, ?> attributes, String key) {
+        double[] c = calibration(attributes);
+        double[] p = position(attributes.get(key));
+        if (c == null || p == null) return null;
+        Map<String, Object> out = new HashMap<>();
+        out.put("x", (int) Math.round(c[0] + c[2] * p[0] + c[4] * p[1]));
+        out.put("y", (int) Math.round(c[1] + c[3] * p[0] + c[5] * p[1]));
+        return out;
+    }
+
     /** The card data when only the bounding boxes are known: one rectangle per room, biggest first. */
     public static Map<String, Object> zones(Map<?, ?> attributes, int width, int height) {
         List<Box> boxes = boxes(attributes, width, height);
