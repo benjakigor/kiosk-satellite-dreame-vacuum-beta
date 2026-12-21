@@ -6,7 +6,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import io.github.benjakigor.dreamevacuum.DreamePlugin;
+import io.github.benjakigor.dreamevacuumbeta.DreamePlugin;
 import me.jxl.kiosk.plugins.PluginHost;
 
 /** Runs the plugin against a recording host, with no device. Run with {@code java -ea}. */

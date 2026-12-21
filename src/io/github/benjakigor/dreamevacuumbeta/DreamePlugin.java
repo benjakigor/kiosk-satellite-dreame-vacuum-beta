@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package io.github.benjakigor.dreamevacuum;
+package io.github.benjakigor.dreamevacuumbeta;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

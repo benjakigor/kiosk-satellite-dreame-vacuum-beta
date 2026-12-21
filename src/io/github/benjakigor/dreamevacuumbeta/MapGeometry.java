@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-package io.github.benjakigor.dreamevacuum;
+package io.github.benjakigor.dreamevacuumbeta;
 
 import java.util.ArrayList;
 import java.util.Collections;

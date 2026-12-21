@@ -459,10 +459,10 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.11.0", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.11.1", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
-    "entryClass": "io.github.benjakigor.dreamevacuum.DreamePlugin",
+    "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",
     "capabilities": ["dashboard.card", "host.read", "ha"],
     "settings": [
         {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
@@ -475,7 +475,7 @@ manifest = {
         {"id": "clear", "title": "Clear room selection"}, {"id": "clean", "title": "Clean selected rooms"},
         {"id": "start", "title": "Start cleaning"}, {"id": "map", "title": "Show or hide the map"}, {"id": "repeats", "title": "Set cleaning times"}],
     "dashboard": {"cards": [{
-        "key": "vacuum", "name": "Dreame Vacuum Beta",
+        "key": "vacuum-beta", "name": "Dreame Vacuum Beta",
         "description": "Status, controls, mode, suction, water, rooms per floor and settings.",
         "icon": "mdi:robot-vacuum", "group": "controls",
         "template": "cards/vacuum.json",

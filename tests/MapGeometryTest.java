@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import io.github.benjakigor.dreamevacuum.MapGeometry;
+import io.github.benjakigor.dreamevacuumbeta.MapGeometry;
 
 /** Checks the map maths with the numbers of a real Dreame camera. Run with {@code java -ea}. */
 public final class MapGeometryTest {

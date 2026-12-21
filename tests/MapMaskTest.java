@@ -2,8 +2,8 @@
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import io.github.benjakigor.dreamevacuum.MapGeometry;
-import io.github.benjakigor.dreamevacuum.MapMask;
+import io.github.benjakigor.dreamevacuumbeta.MapGeometry;
+import io.github.benjakigor.dreamevacuumbeta.MapMask;
 
 /** Cuts a made-up L-shaped map, whose two rooms' boxes overlap, into rooms. Run with {@code java -ea}. */
 public final class MapMaskTest {
