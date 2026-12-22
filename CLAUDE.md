@@ -33,3 +33,5 @@ Beta 0.12.3: no duplicate room names in the view (picture has them), no long-pre
 Beta 0.12.4: ZoneViewFactory reuses/recreates its worker thread (KS reuses the factory after destroying a view; a shut-down executor made the view fail with RejectedExecutionException).
 
 Beta 0.12.5: view draws robot (red ring) and charger (green ring) from Home Assistant's positions; pills show a down arrow; short instruction under the map.
+
+Beta 0.12.6: setting groups in the card's right column are un-positioned stack children with fill:true (positioned children gave the stack no height, so only the first group showed).

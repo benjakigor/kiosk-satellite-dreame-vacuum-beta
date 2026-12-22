@@ -912,10 +912,7 @@
                       }
                     }
                   ],
-                  "position": {
-                    "left": 0,
-                    "top": 0
-                  }
+                  "fill": true
                 },
                 {
                   "type": "box",
@@ -991,10 +988,7 @@
                       }
                     }
                   ],
-                  "position": {
-                    "left": 0,
-                    "top": 0
-                  }
+                  "fill": true
                 },
                 {
                   "type": "box",
@@ -1071,10 +1065,7 @@
                     }
                   ],
                   "visible": "=mode != 'sweeping'",
-                  "position": {
-                    "left": 0,
-                    "top": 0
-                  }
+                  "fill": true
                 },
                 {
                   "type": "box",
@@ -1144,10 +1135,7 @@
                       }
                     }
                   ],
-                  "position": {
-                    "left": 0,
-                    "top": 0
-                  }
+                  "fill": true
                 },
                 {
                   "type": "box",
