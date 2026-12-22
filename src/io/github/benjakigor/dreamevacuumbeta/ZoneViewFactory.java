@@ -75,9 +75,9 @@ final class ZoneViewFactory implements PluginViewFactory {
         suctionButton = pill(context, options, false);
         waterButton = pill(context, options, false);
         root.addView(options, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        cleanButton.setOnClickListener(v -> cycle("cleaning_mode"));
-        suctionButton.setOnClickListener(v -> cycle("suction_level"));
-        waterButton.setOnClickListener(v -> cycle("water_volume"));
+        cleanButton.setOnClickListener(v -> pick("cleaning_mode", cleanButton));
+        suctionButton.setOnClickListener(v -> pick("suction_level", suctionButton));
+        waterButton.setOnClickListener(v -> pick("water_volume", waterButton));
         modeButton = pill(context, bar, false);
         clearButton = pill(context, bar, false);
         timesButton = pill(context, bar, false);
@@ -167,11 +167,32 @@ final class ZoneViewFactory implements PluginViewFactory {
         return Character.toUpperCase(value.charAt(0)) + value.substring(1).replace('_', ' ');
     }
 
-    /** Moves one of mode, suction or water to its next option, then reads all three back. */
-    private void cycle(String suffix) {
+    /** Reads the options, then lets the person pick one from a menu under the button. */
+    private void pick(String suffix, View anchor) {
         worker.execute(() -> {
-            try { plugin.cycleSelect(suffix); Thread.sleep(700); } catch (Throwable ignored) { /* read back anyway */ }
-            readChoices();
+            final DreamePlugin.Choice choice = plugin.readSelect(suffix);
+            if (choice == null) return;
+            main.post(() -> {
+                if (!shown || canvas == null) return;
+                try {
+                    android.widget.PopupMenu menu = new android.widget.PopupMenu(anchor.getContext(), anchor);
+                    for (int i = 0; i < choice.options.size(); i++) {
+                        String option = choice.options.get(i);
+                        menu.getMenu().add(0, i, i, (option.equals(choice.current) ? "✓ " : "") + nice(option));
+                    }
+                    menu.setOnMenuItemClickListener(item -> {
+                        final String option = choice.options.get(item.getItemId());
+                        worker.execute(() -> {
+                            try { plugin.chooseOption(suffix, option); Thread.sleep(700); } catch (Throwable ignored) { /* read back anyway */ }
+                            readChoices();
+                        });
+                        return true;
+                    });
+                    menu.show();
+                } catch (Throwable ignored) {
+                    // no menu: nothing changes
+                }
+            });
         });
     }
 

@@ -94,6 +94,14 @@ public final class DreamePlugin implements KioskPlugin {
     }
 
     @Override public void onEvent(String event, Map<String, Object> payload) {
+        try {
+            handleEvent(event, payload);
+        } catch (Throwable error) {     // a camera update we cannot read must never take the plugin down
+            try { host.status("Ignored an unreadable map update: " + error, true); } catch (Throwable ignored) { /* nothing more */ }
+        }
+    }
+
+    private void handleEvent(String event, Map<String, Object> payload) {
         String watched;
         synchronized (this) { watched = camera; }
         if (watched == null || payload == null || !("ks.ha.entity." + watched).equals(event)) return;
@@ -123,14 +131,18 @@ public final class DreamePlugin implements KioskPlugin {
             moved = moved || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
             robot = nowRobot;
             charger = nowCharger;
-            calib = MapGeometry.calibration(attrs);
+            try { calib = MapGeometry.calibration(attrs); } catch (Throwable ignored) { calib = null; }
             if (sig.equals(signature)) {
                 if (moved) publish();
                 return;
             }
             signature = sig;
         }
-        network.execute(() -> measure(attrs, sig));
+        try {
+            network.execute(() -> measure(attrs, sig));
+        } catch (Throwable ignored) {
+            // the plugin is stopping
+        }
     }
 
     @Override public void stop() {
@@ -728,13 +740,12 @@ public final class DreamePlugin implements KioskPlugin {
         return choice.options.isEmpty() ? null : choice;
     }
 
-    /** Moves one select entity to its next option, only ever to an option the entity itself listed. Blocks. */
-    void cycleSelect(String suffix) {
+    /** Sets one select entity to an option it listed itself. Blocks. */
+    void chooseOption(String suffix, String option) {
         String entity = selectEntity(suffix);
         Choice choice = entity == null ? null : readSelect(suffix);
-        if (choice == null) return;
-        int at = choice.options.indexOf(choice.current);
-        String next = choice.options.get((at + 1) % choice.options.size());
+        if (choice == null || !choice.options.contains(option)) return;
+        String next = option;
         Map<String, Object> data = new HashMap<>();
         data.put("option", next);
         Map<String, Object> message = new HashMap<>();

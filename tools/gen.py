@@ -251,6 +251,7 @@ def room_box():
 
 rooms_idx = next(i for i, c in enumerate(main["children"]) if c.get("type") == "repeat" and c.get("direction") == "wrap")
 main["children"][rooms_idx]["template"] = room_box()
+main["children"][rooms_idx]["direction"] = "column"   # rooms one under another
 
 # layout: map on the left, controls and cleaning settings on the right
 _ch = main["children"]
@@ -301,7 +302,7 @@ _floors_list = {
 }
 _rest = _ch[8:]
 for _c in _rest:
-    if _c.get("type") == "repeat" and _c.get("direction") == "wrap":
+    if _c.get("type") == "repeat" and _c.get("direction") == "column":
         _c["visible"] = "=!showmap"
 _left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_map, _floors_list] + _rest}
 _split = {"type": "row", "gap": 12, "align": "start", "children": [_left, _right]}
@@ -459,7 +460,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.12.1", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "0.12.2", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",

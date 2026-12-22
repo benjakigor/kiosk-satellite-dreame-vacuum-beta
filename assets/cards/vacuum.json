@@ -504,7 +504,7 @@
             {
               "type": "repeat",
               "items": "=rooms",
-              "direction": "wrap",
+              "direction": "column",
               "gap": 8,
               "template": {
                 "type": "box",

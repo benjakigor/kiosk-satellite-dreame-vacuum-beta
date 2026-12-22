@@ -24,4 +24,6 @@ Zone mode drags one rectangle (corner handles) and calls `dreame_vacuum.vacuum_c
 through the camera calibration (`MapGeometry.toVacuum`). No-go zones are not done yet (`vacuum_set_restricted_zone`
 replaces the whole set; field names must be verified first). The card's "Map and zones" button opens the view.
 
-Beta 0.12.1: the view also has Mode / Suction / Water pills (tap cycles the options of select.<vacuum>_cleaning_mode, _suction_level, _water_volume).
+Beta 0.12.1: the view also has Mode / Suction / Water pills (tap opens a list of the options of select.<vacuum>_cleaning_mode, _suction_level, _water_volume).
+
+Beta 0.12.2: rooms on the card are a column; onEvent catches Throwable (a camera update after cleaning ended took the plugin down).
