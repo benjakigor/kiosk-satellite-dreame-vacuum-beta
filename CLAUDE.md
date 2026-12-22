@@ -29,3 +29,5 @@ Beta 0.12.1: the view also has Mode / Suction / Water pills (tap opens a list of
 Beta 0.12.2: rooms on the card are a column; onEvent catches Throwable (a camera update after cleaning ended took the plugin down).
 
 Beta 0.12.3: no duplicate room names in the view (picture has them), no long-press clean on rooms, Locate button same height, right column left-aligned.
+
+Beta 0.12.4: ZoneViewFactory reuses/recreates its worker thread (KS reuses the factory after destroying a view; a shut-down executor made the view fail with RejectedExecutionException).

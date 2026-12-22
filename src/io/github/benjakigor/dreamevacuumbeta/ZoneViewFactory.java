@@ -31,7 +31,7 @@ import me.jxl.kiosk.plugins.PluginViewFactory;
 final class ZoneViewFactory implements PluginViewFactory {
     private final DreamePlugin plugin;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private ExecutorService worker = Executors.newSingleThreadExecutor();
 
     private KsTheme theme;
     private MapCanvas canvas;
@@ -44,6 +44,16 @@ final class ZoneViewFactory implements PluginViewFactory {
     private String cleanMode = "", suction = "", water = "";
 
     ZoneViewFactory(DreamePlugin plugin) { this.plugin = plugin; }
+
+    /** Runs on the background thread; Kiosk Satellite reuses this factory after it destroyed a view, so a stopped thread is replaced. */
+    private synchronized void run(Runnable task) {
+        try {
+            if (worker.isShutdown()) worker = Executors.newSingleThreadExecutor();
+            worker.execute(task);
+        } catch (Throwable ignored) {
+            loading = false;
+        }
+    }
 
     @Override public View create(Context context, KsTheme theme, KsViewContext viewContext) {
         this.theme = theme;
@@ -169,7 +179,7 @@ final class ZoneViewFactory implements PluginViewFactory {
 
     /** Reads the options, then lets the person pick one from a menu under the button. */
     private void pick(String suffix, View anchor) {
-        worker.execute(() -> {
+        run(() -> {
             final DreamePlugin.Choice choice = plugin.readSelect(suffix);
             if (choice == null) return;
             main.post(() -> {
@@ -182,7 +192,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                     }
                     menu.setOnMenuItemClickListener(item -> {
                         final String option = choice.options.get(item.getItemId());
-                        worker.execute(() -> {
+                        run(() -> {
                             try { plugin.chooseOption(suffix, option); Thread.sleep(700); } catch (Throwable ignored) { /* read back anyway */ }
                             readChoices();
                         });
@@ -216,7 +226,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         if (loading) return;
         loading = true;
         pictureAt = System.currentTimeMillis();
-        worker.execute(() -> {
+        run(() -> {
             Bitmap bitmap = null;
             String name = "";
             try {
@@ -257,6 +267,7 @@ final class ZoneViewFactory implements PluginViewFactory {
 
     @Override public void onShow(View view, List<String> args) {
         shown = true;
+        loading = false;
         plugin.setViewListener(changed);
         pictureAt = 0;
         refresh();
@@ -271,7 +282,8 @@ final class ZoneViewFactory implements PluginViewFactory {
     @Override public void onDestroy(View view) {
         shown = false;
         plugin.setViewListener(null);
-        worker.shutdownNow();
+        synchronized (this) { worker.shutdownNow(); }
+        loading = false;
         canvas = null;
     }
 
