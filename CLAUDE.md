@@ -31,3 +31,5 @@ Beta 0.12.2: rooms on the card are a column; onEvent catches Throwable (a camera
 Beta 0.12.3: no duplicate room names in the view (picture has them), no long-press clean on rooms, Locate button same height, right column left-aligned.
 
 Beta 0.12.4: ZoneViewFactory reuses/recreates its worker thread (KS reuses the factory after destroying a view; a shut-down executor made the view fail with RejectedExecutionException).
+
+Beta 0.12.5: view draws robot (red ring) and charger (green ring) from Home Assistant's positions; pills show a down arrow; short instruction under the map.

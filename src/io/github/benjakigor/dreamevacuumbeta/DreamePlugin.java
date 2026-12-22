@@ -561,6 +561,7 @@ public final class DreamePlugin implements KioskPlugin {
         int repeats = 1;
         int fontSize = 12;
         boolean ready;                       // the rooms are known
+        double robotX = Double.NaN, robotY = Double.NaN, chargerX = Double.NaN, chargerY = Double.NaN;   // picture pixels, from Home Assistant
     }
 
     void setViewListener(Runnable listener) { viewListener = listener; }
@@ -582,6 +583,12 @@ public final class DreamePlugin implements KioskPlugin {
             if (rs instanceof List) for (Object o : (List<?>) rs) if (o instanceof Map) s.rects.add((Map<String, Object>) o);
             if (cs instanceof List) for (Object o : (List<?>) cs) if (o instanceof Map) s.centers.add((Map<String, Object>) o);
             s.ready = s.width > 0 && s.height > 0 && !s.rects.isEmpty();
+        }
+        if (robot != null && robot.get("x") instanceof Number && robot.get("y") instanceof Number) {
+            s.robotX = ((Number) robot.get("x")).doubleValue(); s.robotY = ((Number) robot.get("y")).doubleValue();
+        }
+        if (charger != null && charger.get("x") instanceof Number && charger.get("y") instanceof Number) {
+            s.chargerX = ((Number) charger.get("x")).doubleValue(); s.chargerY = ((Number) charger.get("y")).doubleValue();
         }
         String prefix = vacuum + "|" + s.map + "|";
         for (String token : selected) if (token.startsWith(prefix)) s.picked.add(Integer.parseInt(token.substring(prefix.length())));

@@ -151,17 +151,17 @@ final class ZoneViewFactory implements PluginViewFactory {
         clearButton.setVisibility(zoneMode || n > 0 ? View.VISIBLE : View.GONE);
         timesButton.setText("×" + s.repeats);
         startButton.setText(zoneMode ? "Clean zone" : (n > 0 ? "Start " + n + " selected" : "Start all rooms"));
-        cleanButton.setText("Mode: " + nice(cleanMode));
-        suctionButton.setText("Suction: " + nice(suction));
-        waterButton.setText("Water: " + nice(water));
+        cleanButton.setText("Mode: " + nice(cleanMode) + " ▾");
+        suctionButton.setText("Suction: " + nice(suction) + " ▾");
+        waterButton.setText("Water: " + nice(water) + " ▾");
         cleanButton.setVisibility(cleanMode.isEmpty() ? View.GONE : View.VISIBLE);
         suctionButton.setVisibility(suction.isEmpty() ? View.GONE : View.VISIBLE);
         waterButton.setVisibility(water.isEmpty() || "sweeping".equals(cleanMode) ? View.GONE : View.VISIBLE);
         startButton.setEnabled(s.ready || !zoneMode);
         if (!s.ready) note.setText("Waiting for the map. Open the card once if this stays empty.");
-        else if (zoneMode) note.setText("Drag the rectangle to move it, drag a corner to resize it, or draw a new one on empty map.");
+        else if (zoneMode) note.setText("Drag the rectangle to move it, drag a corner to resize it, or draw a new one on empty map. Tap Mode, Suction or Water to change how it cleans.");
         else if (mapName.isEmpty()) note.setText("The vacuum's map name is not known yet.");
-        else note.setText("Tap rooms to select them.");
+        else note.setText("Tap rooms to select them. Tap Mode, Suction or Water below to change how it cleans.");
     }
 
     /** Called by the plugin from any thread whenever its data changed. */
@@ -406,6 +406,7 @@ final class ZoneViewFactory implements PluginViewFactory {
             }
             // names
             if (bitmap != null) {      // the picture already carries the room names
+                drawMarkers(canvas);
                 if (zoneMode && zone != null) drawZone(canvas);
                 return;
             }
@@ -423,7 +424,25 @@ final class ZoneViewFactory implements PluginViewFactory {
                 paint.setColor(0xFFFFFFFF);
                 canvas.drawText((picked ? "✓ " : "") + name, cx, cy, paint);
             }
+            drawMarkers(canvas);
             if (zoneMode && zone != null) drawZone(canvas);
+        }
+
+        /** Rings where Home Assistant says the robot and its charger are, so they show even when the picture is older. */
+        private void drawMarkers(Canvas canvas) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(3 * density);
+            if (!Double.isNaN(snap.chargerX)) {
+                paint.setColor(0xFF22C55E);
+                canvas.drawCircle(sx((float) snap.chargerX), sy((float) snap.chargerY), 9 * density, paint);
+            }
+            if (!Double.isNaN(snap.robotX)) {
+                paint.setColor(0xFFFFFFFF);
+                canvas.drawCircle(sx((float) snap.robotX), sy((float) snap.robotY), 13 * density, paint);
+                paint.setColor(0xFFEF4444);
+                canvas.drawCircle(sx((float) snap.robotX), sy((float) snap.robotY), 10 * density, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
         }
 
         private void drawZone(Canvas canvas) {
