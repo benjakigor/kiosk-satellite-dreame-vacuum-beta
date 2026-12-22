@@ -35,12 +35,13 @@ final class ZoneViewFactory implements PluginViewFactory {
 
     private KsTheme theme;
     private MapCanvas canvas;
-    private TextView modeButton, clearButton, timesButton, startButton, note;
+    private TextView modeButton, cleanButton, suctionButton, waterButton, clearButton, timesButton, startButton, note;
     private String mapName = "";
     private boolean zoneMode;
     private boolean shown;
     private long pictureAt;
     private boolean loading;
+    private String cleanMode = "", suction = "", water = "";
 
     ZoneViewFactory(DreamePlugin plugin) { this.plugin = plugin; }
 
@@ -66,6 +67,17 @@ final class ZoneViewFactory implements PluginViewFactory {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER);
         bar.setPadding(pad, pad, pad, pad);
+        LinearLayout options = new LinearLayout(context);
+        options.setOrientation(LinearLayout.HORIZONTAL);
+        options.setGravity(Gravity.CENTER);
+        options.setPadding(pad, pad / 2, pad, 0);
+        cleanButton = pill(context, options, false);
+        suctionButton = pill(context, options, false);
+        waterButton = pill(context, options, false);
+        root.addView(options, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        cleanButton.setOnClickListener(v -> cycle("cleaning_mode"));
+        suctionButton.setOnClickListener(v -> cycle("suction_level"));
+        waterButton.setOnClickListener(v -> cycle("water_volume"));
         modeButton = pill(context, bar, false);
         clearButton = pill(context, bar, false);
         timesButton = pill(context, bar, false);
@@ -129,6 +141,12 @@ final class ZoneViewFactory implements PluginViewFactory {
         clearButton.setVisibility(zoneMode || n > 0 ? View.VISIBLE : View.GONE);
         timesButton.setText("×" + s.repeats);
         startButton.setText(zoneMode ? "Clean zone" : (n > 0 ? "Start " + n + " selected" : "Start all rooms"));
+        cleanButton.setText("Mode: " + nice(cleanMode));
+        suctionButton.setText("Suction: " + nice(suction));
+        waterButton.setText("Water: " + nice(water));
+        cleanButton.setVisibility(cleanMode.isEmpty() ? View.GONE : View.VISIBLE);
+        suctionButton.setVisibility(suction.isEmpty() ? View.GONE : View.VISIBLE);
+        waterButton.setVisibility(water.isEmpty() || "sweeping".equals(cleanMode) ? View.GONE : View.VISIBLE);
         startButton.setEnabled(s.ready || !zoneMode);
         if (!s.ready) note.setText("Waiting for the map. Open the card once if this stays empty.");
         else if (zoneMode) note.setText("Drag the rectangle to move it, drag a corner to resize it, or draw a new one on empty map.");
@@ -144,6 +162,35 @@ final class ZoneViewFactory implements PluginViewFactory {
         if (now - pictureAt > 8000) loadPicture();
     });
 
+    private static String nice(String value) {
+        if (value == null || value.isEmpty()) return "?";
+        return Character.toUpperCase(value.charAt(0)) + value.substring(1).replace('_', ' ');
+    }
+
+    /** Moves one of mode, suction or water to its next option, then reads all three back. */
+    private void cycle(String suffix) {
+        worker.execute(() -> {
+            try { plugin.cycleSelect(suffix); Thread.sleep(700); } catch (Throwable ignored) { /* read back anyway */ }
+            readChoices();
+        });
+    }
+
+    /** Background thread: reads mode, suction and water, then redraws. */
+    private void readChoices() {
+        try {
+            DreamePlugin.Choice a = plugin.readSelect("cleaning_mode");
+            DreamePlugin.Choice b = plugin.readSelect("suction_level");
+            DreamePlugin.Choice c = plugin.readSelect("water_volume");
+            final String x = a == null ? "" : a.current, y = b == null ? "" : b.current, z = c == null ? "" : c.current;
+            main.post(() -> {
+                cleanMode = x; suction = y; water = z;
+                if (shown) refresh();
+            });
+        } catch (Throwable ignored) {
+            // the buttons stay hidden
+        }
+    }
+
     private void loadPicture() {
         if (loading) return;
         loading = true;
@@ -158,6 +205,7 @@ final class ZoneViewFactory implements PluginViewFactory {
             } catch (Throwable ignored) {
                 // no picture: the rooms are drawn alone
             }
+            readChoices();
             final Bitmap result = bitmap;
             final String mapNow = name;
             main.post(() -> {

@@ -681,4 +681,70 @@ public final class DreamePlugin implements KioskPlugin {
         host.haCall(message, (ok, result, error) ->
                 host.status(ok ? "Cleaning the zone" : "Zone cleaning failed: " + error, !ok));
     }
+
+    // ---- cleaning mode, suction and water, chosen in the view ----------------------------------------------------
+
+    /** The current value and the options of one of the vacuum's select entities. */
+    static final class Choice {
+        String current = "";
+        List<String> options = new ArrayList<>();
+    }
+
+    private static final Pattern SELECT_SUFFIX = Pattern.compile("cleaning_mode|suction_level|water_volume");
+
+    private synchronized String selectEntity(String suffix) {
+        if (!SELECT_SUFFIX.matcher(suffix).matches() || !ENTITY.matcher(vacuum).matches()) return null;
+        return "select." + vacuum.substring("vacuum.".length()) + "_" + suffix;
+    }
+
+    /** Reads one select entity; null when unknown. Blocks, so never call it on the main thread. */
+    Choice readSelect(String suffix) {
+        final String entity = selectEntity(suffix);
+        if (entity == null) return null;
+        final Choice choice = new Choice();
+        final CountDownLatch done = new CountDownLatch(1);
+        try {
+            host.executeCommand("getHaEntityState", Collections.singletonMap("entityId", entity), (ok, data, error) -> {
+                try {
+                    if (ok && data instanceof Map) {
+                        Object state = ((Map<?, ?>) data).get("state");
+                        if (state instanceof String && ((String) state).length() <= 64) choice.current = (String) state;
+                        Object attributes = ((Map<?, ?>) data).get("attributes");
+                        Object options = attributes instanceof Map ? ((Map<?, ?>) attributes).get("options") : null;
+                        if (options instanceof List) {
+                            for (Object o : (List<?>) options) {
+                                if (o instanceof String && ((String) o).length() <= 64 && choice.options.size() < 20) choice.options.add((String) o);
+                            }
+                        }
+                    }
+                } finally {
+                    done.countDown();
+                }
+            });
+            done.await(5, TimeUnit.SECONDS);
+        } catch (Throwable ignored) {
+            return null;
+        }
+        return choice.options.isEmpty() ? null : choice;
+    }
+
+    /** Moves one select entity to its next option, only ever to an option the entity itself listed. Blocks. */
+    void cycleSelect(String suffix) {
+        String entity = selectEntity(suffix);
+        Choice choice = entity == null ? null : readSelect(suffix);
+        if (choice == null) return;
+        int at = choice.options.indexOf(choice.current);
+        String next = choice.options.get((at + 1) % choice.options.size());
+        Map<String, Object> data = new HashMap<>();
+        data.put("option", next);
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "call_service");
+        message.put("domain", "select");
+        message.put("service", "select_option");
+        message.put("service_data", data);
+        message.put("target", Collections.singletonMap("entity_id", entity));
+        host.haCall(message, (ok, result, error) -> {
+            if (!ok) host.status("Could not change " + suffix.replace('_', ' ') + ": " + error, true);
+        });
+    }
 }

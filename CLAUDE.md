@@ -23,3 +23,5 @@ It draws the camera picture and the overlay on one canvas, so rooms and the zone
 Zone mode drags one rectangle (corner handles) and calls `dreame_vacuum.vacuum_clean_zone` with vacuum units converted
 through the camera calibration (`MapGeometry.toVacuum`). No-go zones are not done yet (`vacuum_set_restricted_zone`
 replaces the whole set; field names must be verified first). The card's "Map and zones" button opens the view.
+
+Beta 0.12.1: the view also has Mode / Suction / Water pills (tap cycles the options of select.<vacuum>_cleaning_mode, _suction_level, _water_volume).
