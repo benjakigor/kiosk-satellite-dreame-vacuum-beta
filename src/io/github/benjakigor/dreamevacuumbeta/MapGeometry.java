@@ -110,7 +110,7 @@ public final class MapGeometry {
     }
 
     /** Picture pixels per vacuum unit: {originX, originY, ax, ay, bx, by}, or null without usable calibration points. */
-    static double[] calibration(Map<?, ?> attributes) {
+    public static double[] calibration(Map<?, ?> attributes) {
         Object calibration = attributes.get("calibration_points");
         if (!(calibration instanceof List) || ((List<?>) calibration).size() < 3) return null;
         double[] mo = null, mx = null, my = null;
@@ -124,6 +124,15 @@ public final class MapGeometry {
         if (mo == null || mx == null || my == null) return null;
         return new double[] {mo[0], mo[1], (mx[0] - mo[0]) / 1000, (mx[1] - mo[1]) / 1000,
                 (my[0] - mo[0]) / 1000, (my[1] - mo[1]) / 1000};
+    }
+
+    /** Vacuum units {x, y} for a place in the picture, the reverse of {@link #calibration}; null when the axes are degenerate. */
+    public static double[] toVacuum(double[] c, double u, double v) {
+        if (c == null || c.length < 6) return null;
+        double du = u - c[0], dv = v - c[1];
+        double det = c[2] * c[5] - c[4] * c[3];
+        if (Math.abs(det) < 1e-9) return null;
+        return new double[] {(du * c[5] - c[4] * dv) / det, (c[2] * dv - c[3] * du) / det};
     }
 
     /** A position attribute such as {@code {x, y, a}} or the text {@code (-3, -196, a = 271)} as {x, y}, else null. */

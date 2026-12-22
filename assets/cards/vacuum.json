@@ -447,7 +447,8 @@
                   "radius": 12,
                   "fill": "skin.box",
                   "tap": {
-                    "action": "popup"
+                    "action": "navigate",
+                    "navigation_path": "ks://view/dreame-vacuum-beta/zones"
                   },
                   "child": {
                     "type": "row",
@@ -461,7 +462,7 @@
                       },
                       {
                         "type": "text",
-                        "text": "Big map",
+                        "text": "Map and zones",
                         "size": "=size.state"
                       }
                     ]

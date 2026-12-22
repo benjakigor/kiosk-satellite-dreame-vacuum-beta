@@ -207,10 +207,10 @@ main = {
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
              "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select, long press to clean one room now'"},
             {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": {"action": "popup"},
+             "tap": {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum-beta/zones"},
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
                  {"type": "icon", "icon": "mdi:map", "size": 18},
-                 {"type": "text", "text": "Big map", "size": "=size.state"}]}},
+                 {"type": "text", "text": "Map and zones", "size": "=size.state"}]}},
             {"type": "box", "visible": "=selon && nsel > 0 && !showmap", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -459,11 +459,12 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.11.2", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.12.0", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",
-    "capabilities": ["dashboard.card", "host.read", "ha"],
+    "capabilities": ["dashboard.card", "host.read", "ha", "view"],
+    "views": [{"key": "zones", "title": "Vacuum map", "icon": "mdi:map", "layout": "standard", "quickControls": True}],
     "settings": [
         {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
          "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."},

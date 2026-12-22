@@ -86,6 +86,11 @@ public final class MapGeometryTest {
         markerAttributes.put("vacuum_position", "unknown");
         assert MapGeometry.marker(markerAttributes, "vacuum_position") == null;
         assert MapGeometry.marker(Collections.<String, Object>emptyMap(), "vacuum_position") == null;
+        // The picture's place maps back to the vacuum's own units.
+        double[] calib = MapGeometry.calibration(markerAttributes);
+        double[] back = MapGeometry.toVacuum(calib, 437 + (-0.08) * (-196), 434 + (-0.08) * (-3));
+        assert back != null && Math.abs(back[0] + 3) < 0.01 && Math.abs(back[1] + 196) < 0.01 : Arrays.toString(back);
+        assert MapGeometry.toVacuum(null, 1, 1) == null;
         System.out.println("MapGeometryTest OK");
     }
 }

@@ -17,3 +17,9 @@ refuse the install ("already installed").
 Workflow: edit `tools/gen.py` (it writes the card JSON and the manifest), run `python3 tools/gen.py .` and
 `python3 tools/test.py`, push to `main`; CI releases when the manifest version is new.
 Nothing sensitive goes in this public repository: no tokens, addresses or credentials.
+
+Beta 0.12.0: full-screen view `ks://view/dreame-vacuum-beta/zones` (`ZoneViewFactory`, needs Kiosk Satellite 2026.12.29).
+It draws the camera picture and the overlay on one canvas, so rooms and the zone line up exactly. Rooms mode picks rooms,
+Zone mode drags one rectangle (corner handles) and calls `dreame_vacuum.vacuum_clean_zone` with vacuum units converted
+through the camera calibration (`MapGeometry.toVacuum`). No-go zones are not done yet (`vacuum_set_restricted_zone`
+replaces the whole set; field names must be verified first). The card's "Map and zones" button opens the view.

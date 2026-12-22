@@ -44,6 +44,8 @@ public final class DreamePlugin implements KioskPlugin {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private Map<String, Object> robot;      // the robot and the charger in picture pixels, null when unknown
     private Map<String, Object> charger;
+    private double[] calib;            // picture pixels per vacuum unit, for the zone view
+    private volatile Runnable viewListener;   // set by the zone view while it is open, told when the data changes
     private String markerNote;           // what the camera gave for the robot position, shown by the debug view
     private boolean showMap;        // the person asked for the map while the vacuum is idle
     private int repeats = 1;        // cleaning times for the next run, 1 to 3
@@ -58,6 +60,11 @@ public final class DreamePlugin implements KioskPlugin {
 
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
+        try {
+            host.registerView("zones", new ZoneViewFactory(this));
+        } catch (Throwable ignored) {
+            // an older Kiosk Satellite has no plugin views: the card still works
+        }
         configure(settings);
         publish();
     }
@@ -116,6 +123,7 @@ public final class DreamePlugin implements KioskPlugin {
             moved = moved || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
             robot = nowRobot;
             charger = nowCharger;
+            calib = MapGeometry.calibration(attrs);
             if (sig.equals(signature)) {
                 if (moved) publish();
                 return;
@@ -125,7 +133,10 @@ public final class DreamePlugin implements KioskPlugin {
         network.execute(() -> measure(attrs, sig));
     }
 
-    @Override public void stop() { network.shutdownNow(); }
+    @Override public void stop() {
+        try { host.unregisterView("zones"); } catch (Throwable ignored) { /* no views on this Kiosk Satellite */ }
+        network.shutdownNow();
+    }
 
     /** Reads the map picture's size once per map, then publishes where the rooms are on it. */
     private void measure(Map<?, ?> attrs, String sig) {
@@ -500,6 +511,14 @@ public final class DreamePlugin implements KioskPlugin {
     }
 
     private synchronized void publish() {
+        Runnable listener = viewListener;
+        if (listener != null) {
+            try { listener.run(); } catch (Throwable ignored) { /* the view is gone */ }
+        }
+        publishCard();
+    }
+
+    private synchronized void publishCard() {
         try {
             Map<String, Object> data = new HashMap<>();
             data.put("sel", new ArrayList<Object>(selected));
@@ -514,5 +533,152 @@ public final class DreamePlugin implements KioskPlugin {
         } catch (Throwable error) {
             host.status(String.valueOf(error.getMessage()), true);
         }
+    }
+
+    // ---- what the full-screen map view uses -------------------------------------------------------------------
+
+    /** A copy of what the view draws and the numbers it needs. */
+    static final class Snapshot {
+        String entity = "";
+        int width, height;
+        int bx, by, bw, bh;                 // the box around the rooms, in picture pixels
+        List<Map<String, Object>> rects = new ArrayList<>();
+        List<Map<String, Object>> centers = new ArrayList<>();
+        Set<Integer> picked = new java.util.HashSet<>();   // of the map the view works on
+        String map = "";
+        int repeats = 1;
+        int fontSize = 12;
+        boolean ready;                       // the rooms are known
+    }
+
+    void setViewListener(Runnable listener) { viewListener = listener; }
+
+    @SuppressWarnings("unchecked")
+    synchronized Snapshot snapshot(String map) {
+        Snapshot s = new Snapshot();
+        s.entity = vacuum;
+        s.map = map == null ? "" : map;
+        s.repeats = repeats;
+        if (mapData != null && ENTITY.matcher(vacuum).matches() && vacuum.equals(mapData.get("vacuum"))) {
+            s.width = num(mapData.get("w"));
+            s.height = num(mapData.get("h"));
+            s.bx = num(mapData.get("bx")); s.by = num(mapData.get("by"));
+            s.bw = num(mapData.get("bw")) > 0 ? num(mapData.get("bw")) : s.width;
+            s.bh = num(mapData.get("bh")) > 0 ? num(mapData.get("bh")) : s.height;
+            s.fontSize = Math.max(8, num(mapData.get("fs")));
+            Object rs = mapData.get("rects"), cs = mapData.get("centers");
+            if (rs instanceof List) for (Object o : (List<?>) rs) if (o instanceof Map) s.rects.add((Map<String, Object>) o);
+            if (cs instanceof List) for (Object o : (List<?>) cs) if (o instanceof Map) s.centers.add((Map<String, Object>) o);
+            s.ready = s.width > 0 && s.height > 0 && !s.rects.isEmpty();
+        }
+        String prefix = vacuum + "|" + s.map + "|";
+        for (String token : selected) if (token.startsWith(prefix)) s.picked.add(Integer.parseInt(token.substring(prefix.length())));
+        return s;
+    }
+
+    private static int num(Object value) { return value instanceof Number ? ((Number) value).intValue() : 0; }
+
+    /** The map picture's bytes, read with the same safeguards as the measuring; null when it cannot be had. Blocks. */
+    byte[] currentPicture() {
+        try {
+            String path;
+            synchronized (this) { path = picture; }
+            if (path == null || !PICTURE.matcher(path).matches()) return null;
+            for (String base : bases()) {
+                try {
+                    return fetchImage(base, path);
+                } catch (Exception ignored) {
+                    // try the next address
+                }
+            }
+        } catch (Throwable ignored) {
+            // no picture: the view draws the rooms alone
+        }
+        return null;
+    }
+
+    /** The name of the map the vacuum has open (its selected_map attribute), or "" when unknown. Blocks. */
+    String currentMapName() {
+        final String entity;
+        synchronized (this) { entity = vacuum; }
+        if (!ENTITY.matcher(entity).matches()) return "";
+        final String[] name = {""};
+        final CountDownLatch done = new CountDownLatch(1);
+        try {
+            host.executeCommand("getHaEntityState", Collections.singletonMap("entityId", entity), (ok, data, error) -> {
+                Object attributes = ok && data instanceof Map ? ((Map<?, ?>) data).get("attributes") : null;
+                Object value = attributes instanceof Map ? ((Map<?, ?>) attributes).get("selected_map") : null;
+                if (value instanceof String && ((String) value).length() <= 64 && ((String) value).indexOf('|') < 0) name[0] = (String) value;
+                done.countDown();
+            });
+            done.await(5, TimeUnit.SECONDS);
+        } catch (Throwable ignored) {
+            // unknown map
+        }
+        return name[0];
+    }
+
+    void toggleRoom(String map, int id) {
+        if (id < 1 || id > 999 || map.isEmpty() || map.length() > 64 || map.indexOf('|') >= 0) return;
+        String entity;
+        synchronized (this) { entity = vacuum; }
+        if (ENTITY.matcher(entity).matches()) toggle(entity + "|" + map + "|" + id);
+    }
+
+    void clearRooms(String map) {
+        String entity;
+        synchronized (this) { entity = vacuum; }
+        if (ENTITY.matcher(entity).matches() && !map.isEmpty() && map.indexOf('|') < 0) clear(entity + "|" + map + "|");
+    }
+
+    void startFromView(String map) {
+        String entity;
+        synchronized (this) { entity = vacuum; }
+        if (ENTITY.matcher(entity).matches() && !map.isEmpty() && map.length() <= 64 && map.indexOf('|') < 0) {
+            start(entity, map, entity + "|" + map + "|");
+        }
+    }
+
+    void setCleaningTimes(int times) { if (times >= 1 && times <= 3) setRepeats(times); }
+
+    /**
+     * Cleans one rectangle given in picture pixels. It becomes vacuum units with the camera's own calibration, so the
+     * rectangle lands where it was drawn. The one extra call the plugin makes to Home Assistant: dreame_vacuum.vacuum_clean_zone.
+     */
+    void cleanZone(double u0, double v0, double u1, double v1, int times) {
+        String entity;
+        double[] c;
+        synchronized (this) { entity = vacuum; c = calib; }
+        if (!ENTITY.matcher(entity).matches() || c == null || times < 1 || times > 3) {
+            host.status("Zone cleaning is not ready yet", true);
+            return;
+        }
+        double[] a = MapGeometry.toVacuum(c, u0, v0), b = MapGeometry.toVacuum(c, u1, v1);
+        if (a == null || b == null) {
+            host.status("Could not place the zone on the map", true);
+            return;
+        }
+        long x0 = Math.round(Math.min(a[0], b[0])), x1 = Math.round(Math.max(a[0], b[0]));
+        long y0 = Math.round(Math.min(a[1], b[1])), y1 = Math.round(Math.max(a[1], b[1]));
+        if (x1 - x0 < 100 || y1 - y0 < 100 || Math.abs(x0) > 100000 || Math.abs(x1) > 100000
+                || Math.abs(y0) > 100000 || Math.abs(y1) > 100000) {
+            host.status("The zone is too small or outside the map", true);
+            return;
+        }
+        List<Object> zone = new ArrayList<>();
+        zone.add(x0); zone.add(y0); zone.add(x1); zone.add(y1);
+        List<Object> zones = new ArrayList<>();
+        zones.add(zone);
+        Map<String, Object> data = new HashMap<>();
+        data.put("zone", zones);
+        data.put("repeats", times);
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "call_service");
+        message.put("domain", "dreame_vacuum");
+        message.put("service", "vacuum_clean_zone");
+        message.put("service_data", data);
+        message.put("target", Collections.singletonMap("entity_id", entity));
+        host.haCall(message, (ok, result, error) ->
+                host.status(ok ? "Cleaning the zone" : "Zone cleaning failed: " + error, !ok));
     }
 }
