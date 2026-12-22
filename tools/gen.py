@@ -171,7 +171,7 @@ main = {
                 {"type": "box", "position": {"left": 8, "bottom": 8, "right": 8},
                  "visible": "=(config.map_select != false && data.dreame.hint != null && data.dreame.map == null) || config.debug == true",
                  "padding": [4, 8], "radius": 8, "fill": "=alpha(skin.card, 0.75)",
-                 "child": {"type": "text", "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') : 'Map selection off: ' + data.dreame.hint", "size": "=size.state", "color": "skin.muted", "max_lines": 6}},
+                 "child": {"type": "text", "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') + ' | ' + (data.dreame.mk ?? 'no position seen') : 'Map selection off: ' + data.dreame.hint", "size": "=size.state", "color": "skin.muted", "max_lines": 6}},
                 {"type": "repeat", "items": "=floors", "direction": "row", "gap": 6, "position": {"left": 8, "top": 8},
                  "visible": "=len(floors) > 1 && !showmap",
                  "template": chip("=item", "item == mp", select_action(eid("select", "selected_map")), "mdi:layers-outline")},
@@ -459,7 +459,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.11.1", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
+    "version": "0.11.2", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.18",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",

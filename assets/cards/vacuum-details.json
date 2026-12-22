@@ -217,7 +217,7 @@
                 "fill": "=alpha(skin.card, 0.75)",
                 "child": {
                   "type": "text",
-                  "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') : 'Map selection off: ' + data.dreame.hint",
+                  "text": "=config.debug == true ? (data.dreame.map.dbg ?? data.dreame.hint ?? 'no map data') + ' | ' + (data.dreame.mk ?? 'no position seen') : 'Map selection off: ' + data.dreame.hint",
                   "size": "=size.state",
                   "color": "skin.muted",
                   "max_lines": 6

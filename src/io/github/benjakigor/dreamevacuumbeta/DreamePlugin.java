@@ -44,6 +44,7 @@ public final class DreamePlugin implements KioskPlugin {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private Map<String, Object> robot;      // the robot and the charger in picture pixels, null when unknown
     private Map<String, Object> charger;
+    private String markerNote;           // what the camera gave for the robot position, shown by the debug view
     private boolean showMap;        // the person asked for the map while the vacuum is idle
     private int repeats = 1;        // cleaning times for the next run, 1 to 3
     private String vacuum = "";
@@ -104,9 +105,15 @@ public final class DreamePlugin implements KioskPlugin {
         } catch (Throwable ignored) {
             // markers are optional
         }
+        Object rawRobot = attrs.get("vacuum_position");
+        String note = "robot " + (rawRobot == null ? "missing" : rawRobot.getClass().getSimpleName() + " " + String.valueOf(rawRobot))
+                + " -> " + (nowRobot == null ? "no place" : nowRobot.get("x") + "," + nowRobot.get("y"));
+        if (note.length() > 90) note = note.substring(0, 90);
         synchronized (this) {
             if (path instanceof String) picture = (String) path;
-            boolean moved = !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
+            boolean moved = !note.equals(markerNote);
+            markerNote = note;
+            moved = moved || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
             robot = nowRobot;
             charger = nowCharger;
             if (sig.equals(signature)) {
@@ -498,6 +505,7 @@ public final class DreamePlugin implements KioskPlugin {
             data.put("sel", new ArrayList<Object>(selected));
             data.put("repeats", repeats);
             data.put("showmap", showMap);
+            if (markerNote != null) data.put("mk", markerNote);
             if (robot != null) data.put("robot", robot);
             if (charger != null) data.put("charger", charger);
             if (mapData != null) data.put("map", mapData);
