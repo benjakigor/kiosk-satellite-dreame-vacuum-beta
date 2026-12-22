@@ -205,7 +205,7 @@ main = {
         ]},
         {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
-             "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select, long press to clean one room now'"},
+             "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select'"},
             {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum-beta/zones"},
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -241,7 +241,6 @@ def room_box():
         "type": "box", "padding": [10, 14], "radius": 14, "animate": 200,
         "fill": f"=({on}) ? alpha(skin.primary, 0.28) : (busy && entity.attributes.current_segment == item.id ? alpha(skin.primary, 0.14) : skin.box)",
         "tap": plugin_cmd("toggle", " + '/' + item.id"),
-        "hold": {**room_hold_sel},
         "child": {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "icon", "icon": f"=({on}) ? 'mdi:check-circle' : (item.icon ?? 'mdi:door')", "size": 22,
              "color": f"=({on}) || (busy && entity.attributes.current_segment == item.id) ? skin.primary : skin.text"},
@@ -280,14 +279,16 @@ _dock = {"type": "stack", "flex": 1, "height": 76, "children": [
 ]}
 for _b in _dock["children"]:
     _b.pop("flex")
-def _greyed(block, flex=None):
+def _greyed(block, flex=None, fill=False):
+    block = {**block, "position": _pos if fill else {"left": 0, "top": 0}}
     veil = {"type": "box", "position": _pos, "radius": 14, "fill": "=alpha(skin.card, 0.6)",
             "tap": {"action": "none"}, "hold": {"action": "none"}, "visible": "=showmap"}
     out = {"type": "stack", "children": [block, veil]}
     if flex: out["flex"] = flex
+    if fill: out["height"] = 76
     return out
 _locate = _btns[3]; _locate.pop("flex")
-_locate = _greyed(_locate, 1)
+_locate = _greyed(_locate, 1, True)
 _set = [_greyed(_g) for _g in _set]
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
     {"type": "row", "gap": 8, "children": [_primary, _dock, _locate]},
@@ -460,7 +461,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.12.2", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "0.12.3", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",

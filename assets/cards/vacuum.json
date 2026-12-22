@@ -435,7 +435,7 @@
                   "size": "=size.state",
                   "flex": 1,
                   "align": "center",
-                  "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select, long press to clean one room now'"
+                  "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select'"
                 },
                 {
                   "type": "box",
@@ -518,20 +518,6 @@
                 "tap": {
                   "action": "navigate",
                   "navigation_path": "='ks://plugin/dreame-vacuum-beta/toggle/' + encode(entity.id) + '/' + encode(entity.attributes.selected_map) + '/' + item.id"
-                },
-                "hold": {
-                  "action": "perform-action",
-                  "perform_action": "dreame_vacuum.vacuum_clean_segment",
-                  "target": {
-                    "entity_id": "=entity.id"
-                  },
-                  "data": {
-                    "segments": "=item.id",
-                    "repeats": "=data.dreame.repeats ?? 1"
-                  },
-                  "confirmation": {
-                    "text": "='Clean only ' + item.name + ' now?'"
-                  }
                 },
                 "child": {
                   "type": "row",
@@ -834,6 +820,12 @@
                             "align": "center"
                           }
                         ]
+                      },
+                      "position": {
+                        "left": 0,
+                        "top": 0,
+                        "right": 0,
+                        "bottom": 0
                       }
                     },
                     {
@@ -855,7 +847,8 @@
                       "visible": "=showmap"
                     }
                   ],
-                  "flex": 1
+                  "flex": 1,
+                  "height": 76
                 }
               ]
             },
@@ -918,7 +911,11 @@
                         }
                       }
                     }
-                  ]
+                  ],
+                  "position": {
+                    "left": 0,
+                    "top": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -993,7 +990,11 @@
                         }
                       }
                     }
-                  ]
+                  ],
+                  "position": {
+                    "left": 0,
+                    "top": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -1069,7 +1070,11 @@
                       }
                     }
                   ],
-                  "visible": "=mode != 'sweeping'"
+                  "visible": "=mode != 'sweeping'",
+                  "position": {
+                    "left": 0,
+                    "top": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -1138,7 +1143,11 @@
                         }
                       }
                     }
-                  ]
+                  ],
+                  "position": {
+                    "left": 0,
+                    "top": 0
+                  }
                 },
                 {
                   "type": "box",

@@ -393,6 +393,10 @@ final class ZoneViewFactory implements PluginViewFactory {
                 }
             }
             // names
+            if (bitmap != null) {      // the picture already carries the room names
+                if (zoneMode && zone != null) drawZone(canvas);
+                return;
+            }
             paint.setTypeface(face);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(Math.max(11f, snap.fontSize) * density * 0.9f);
