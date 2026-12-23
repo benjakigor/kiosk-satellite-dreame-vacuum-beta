@@ -37,3 +37,5 @@ Beta 0.12.5: view draws robot (red ring) and charger (green ring) from Home Assi
 Beta 0.12.6: setting groups in the card's right column are un-positioned stack children with fill:true (positioned children gave the stack no height, so only the first group showed).
 
 Beta 0.12.7: card setting groups are full-size positioned stack children with explicit height 72 (left aligned); view's map button is "Select: Rooms/Zone" with an instruction line.
+
+Beta 0.12.8: view's Mode/Suction/Water pills cycle on tap (no list); Zone mode has the one rectangle only, no drawing new ones.

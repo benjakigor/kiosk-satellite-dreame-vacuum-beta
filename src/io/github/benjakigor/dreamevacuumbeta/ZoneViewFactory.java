@@ -85,9 +85,9 @@ final class ZoneViewFactory implements PluginViewFactory {
         suctionButton = pill(context, options, false);
         waterButton = pill(context, options, false);
         root.addView(options, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        cleanButton.setOnClickListener(v -> pick("cleaning_mode", cleanButton));
-        suctionButton.setOnClickListener(v -> pick("suction_level", suctionButton));
-        waterButton.setOnClickListener(v -> pick("water_volume", waterButton));
+        cleanButton.setOnClickListener(v -> cycle("cleaning_mode"));
+        suctionButton.setOnClickListener(v -> cycle("suction_level"));
+        waterButton.setOnClickListener(v -> cycle("water_volume"));
         modeButton = pill(context, bar, false);
         clearButton = pill(context, bar, false);
         timesButton = pill(context, bar, false);
@@ -146,22 +146,22 @@ final class ZoneViewFactory implements PluginViewFactory {
         DreamePlugin.Snapshot s = plugin.snapshot(mapName);
         canvas.setSnapshot(s);
         int n = s.picked.size();
-        modeButton.setText(zoneMode ? "Select: Zone ▾" : "Select: Rooms ▾");
+        modeButton.setText(zoneMode ? "Select: Zone" : "Select: Rooms");
         clearButton.setText(zoneMode ? "Reset zone" : "Clear");
         clearButton.setVisibility(zoneMode || n > 0 ? View.VISIBLE : View.GONE);
         timesButton.setText("×" + s.repeats);
         startButton.setText(zoneMode ? "Clean zone" : (n > 0 ? "Start " + n + " selected" : "Start all rooms"));
-        cleanButton.setText("Mode: " + nice(cleanMode) + " ▾");
-        suctionButton.setText("Suction: " + nice(suction) + " ▾");
-        waterButton.setText("Water: " + nice(water) + " ▾");
+        cleanButton.setText("Mode: " + nice(cleanMode));
+        suctionButton.setText("Suction: " + nice(suction));
+        waterButton.setText("Water: " + nice(water));
         cleanButton.setVisibility(cleanMode.isEmpty() ? View.GONE : View.VISIBLE);
         suctionButton.setVisibility(suction.isEmpty() ? View.GONE : View.VISIBLE);
         waterButton.setVisibility(water.isEmpty() || "sweeping".equals(cleanMode) ? View.GONE : View.VISIBLE);
         startButton.setEnabled(s.ready || !zoneMode);
         if (!s.ready) note.setText("Waiting for the map. Open the card once if this stays empty.");
-        else if (zoneMode) note.setText("Drag the rectangle to move it, drag a corner to resize it, or draw a new one on empty map. Select: Rooms/Zone switches back to picking rooms. Mode, Suction and Water change how it cleans.");
+        else if (zoneMode) note.setText("Drag the rectangle to move it and drag a corner to resize it. Select: Rooms/Zone switches back to picking rooms. Tap Mode, Suction or Water to switch to the next option.");
         else if (mapName.isEmpty()) note.setText("The vacuum's map name is not known yet.");
-        else note.setText("Tap rooms to select them. Select: Rooms/Zone switches between picking rooms and drawing an area to clean. Mode, Suction and Water change how it cleans.");
+        else note.setText("Tap rooms to select them. Select: Rooms/Zone switches between picking rooms and drawing an area to clean. Tap Mode, Suction or Water to switch to the next option.");
     }
 
     /** Called by the plugin from any thread whenever its data changed. */
@@ -177,32 +177,20 @@ final class ZoneViewFactory implements PluginViewFactory {
         return Character.toUpperCase(value.charAt(0)) + value.substring(1).replace('_', ' ');
     }
 
-    /** Reads the options, then lets the person pick one from a menu under the button. */
-    private void pick(String suffix, View anchor) {
+    /** Moves one of mode, suction or water to its next option, then reads all three back. */
+    private void cycle(String suffix) {
         run(() -> {
-            final DreamePlugin.Choice choice = plugin.readSelect(suffix);
-            if (choice == null) return;
-            main.post(() -> {
-                if (!shown || canvas == null) return;
-                try {
-                    android.widget.PopupMenu menu = new android.widget.PopupMenu(anchor.getContext(), anchor);
-                    for (int i = 0; i < choice.options.size(); i++) {
-                        String option = choice.options.get(i);
-                        menu.getMenu().add(0, i, i, (option.equals(choice.current) ? "✓ " : "") + nice(option));
-                    }
-                    menu.setOnMenuItemClickListener(item -> {
-                        final String option = choice.options.get(item.getItemId());
-                        run(() -> {
-                            try { plugin.chooseOption(suffix, option); Thread.sleep(700); } catch (Throwable ignored) { /* read back anyway */ }
-                            readChoices();
-                        });
-                        return true;
-                    });
-                    menu.show();
-                } catch (Throwable ignored) {
-                    // no menu: nothing changes
+            try {
+                DreamePlugin.Choice choice = plugin.readSelect(suffix);
+                if (choice != null) {
+                    int at = choice.options.indexOf(choice.current);
+                    plugin.chooseOption(suffix, choice.options.get((at + 1) % choice.options.size()));
+                    Thread.sleep(700);
                 }
-            });
+            } catch (Throwable ignored) {
+                // read back anyway
+            }
+            readChoices();
         });
     }
 
@@ -514,10 +502,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                     return;
                 }
             }
-            // empty map: a new rectangle grows from the touched point
-            drag = DRAG_CORNER;
-            anchorU = clampU(u); anchorV = clampV(v);
-            zone = new RectF(anchorU, anchorV, anchorU, anchorV);
+            // outside the rectangle nothing happens: there is only the one, which Zone mode shows
         }
 
         private void dragTo(float x, float y) {
