@@ -279,4 +279,55 @@ public final class MapGeometry {
         if (maxX - minX < 1 || maxY - minY < 1) return null;
         return new long[] {Math.round(minX), Math.round(minY), Math.round(maxX), Math.round(maxY)};
     }
+
+    /**
+     * Reads {@code walls|no-go|no-mop}, three JSON lists of lists of numbers as a template renders them with {@code tojson}
+     * ({@code null} for a missing one), into the same attributes the camera has, for {@link #restricted(Map)}.
+     */
+    public static Restricted restricted(String text) {
+        if (text == null || text.length() > 20000) return null;
+        String[] parts = text.trim().split("\\|", -1);
+        if (parts.length != 3) return null;
+        Map<String, Object> attributes = new java.util.HashMap<>();
+        String[] keys = {"virtual_walls", "no_go_areas", "no_mopping_areas"};
+        for (int i = 0; i < 3; i++) {
+            List<Object> list = numberLists(parts[i].trim());
+            if (list == null) return null;
+            attributes.put(keys[i], list);
+        }
+        return restricted(attributes);
+    }
+
+    /** {@code [[1, 2], [3, 4]]} or {@code []} as lists of numbers; null for anything else, including {@code null}. */
+    static List<Object> numberLists(String text) {
+        List<Object> out = new ArrayList<>();
+        int depth = 0;
+        List<Object> inner = null;
+        int i = 0, n = text.length();
+        while (i < n) {
+            char ch = text.charAt(i);
+            if (ch == '[') {
+                depth++;
+                if (depth == 2) inner = new ArrayList<>();
+                else if (depth > 2) return null;
+                i++;
+            } else if (ch == ']') {
+                if (depth == 2) { out.add(inner); inner = null; }
+                depth--;
+                if (depth < 0) return null;
+                i++;
+            } else if (ch == ',' || ch == ' ' || ch == '\n' || ch == '\t' || ch == '\r') {
+                i++;
+            } else if (ch == '-' || ch == '.' || (ch >= '0' && ch <= '9')) {
+                int j = i + 1;
+                while (j < n && "0123456789.eE+-".indexOf(text.charAt(j)) >= 0) j++;
+                if (depth != 2) return null;
+                try { inner.add(Double.valueOf(text.substring(i, j))); } catch (NumberFormatException error) { return null; }
+                i = j;
+            } else {
+                return null;
+            }
+        }
+        return depth == 0 && n > 0 ? out : null;
+    }
 }

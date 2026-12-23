@@ -106,6 +106,14 @@ public final class MapGeometryTest {
         assert MapGeometry.restricted(restrictedAttributes) == null;
         restrictedAttributes.remove("no_go_areas");
         assert MapGeometry.restricted(restrictedAttributes) == null;
+        // The same, as a template renders it.
+        MapGeometry.Restricted fromText = MapGeometry.restricted(
+                "[[3416, 2098, 3416, -1421]]|[[-1918, -2315, 2, -2315, 2, -393, -1918, -393]]|[[869, 2300, 2790, 2300, 2790, 4222, 869, 4222]]");
+        assert fromText != null && fromText.walls.size() == 1 && fromText.nogo.size() == 1 && fromText.nomop.size() == 1;
+        assert Arrays.equals(fromText.nogo.get(0), new long[] {-1918, -2315, 2, -393});
+        MapGeometry.Restricted none = MapGeometry.restricted("[]|[]|[]");
+        assert none != null && none.walls.isEmpty() && none.nogo.isEmpty() && none.nomop.isEmpty();
+        assert MapGeometry.restricted("null|[]|[]") == null && MapGeometry.restricted("[]|[]") == null && MapGeometry.restricted("[[1,2]|[]|[]") == null;
         System.out.println("MapGeometryTest OK");
     }
 }

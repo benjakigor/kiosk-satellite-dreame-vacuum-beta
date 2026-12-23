@@ -84,10 +84,32 @@ public final class DreamePlugin implements KioskPlugin {
             signature = null;
             mapData = null;
             if (camera != null) host.subscribe("ha.entity." + camera);
+            followRestricted();
         } catch (Throwable error) {
             host.status("Could not follow the map: " + error.getMessage(), true);
         }
         publish();
+    }
+
+    /**
+     * Follows the camera's walls, no-go and no-mop zones with a small template of Home Assistant's own, since the camera's whole
+     * state is too big for the plugin to be given. The result is three lists in one line, and arrives again whenever they change.
+     */
+    private void followRestricted() {
+        try { host.haUnsubscribe("restricted"); } catch (Throwable ignored) { /* none yet */ }
+        if (camera == null) return;
+        String entity = camera;
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "render_template");
+        message.put("template", "{{ state_attr('" + entity + "', 'virtual_walls') | tojson }}|{{ state_attr('" + entity
+                + "', 'no_go_areas') | tojson }}|{{ state_attr('" + entity + "', 'no_mopping_areas') | tojson }}");
+        try {
+            host.haSubscribe("restricted", message, (ok, data, error) -> {
+                if (!ok) restrictedNote = "could not follow the walls and zones: " + error;
+            });
+        } catch (Throwable error) {
+            restrictedNote = "could not follow the walls and zones: " + error;
+        }
     }
 
     private static String text(Map<String, Object> settings, String key) {
@@ -103,7 +125,29 @@ public final class DreamePlugin implements KioskPlugin {
         }
     }
 
+    private void takeRestricted(Map<String, Object> payload) {
+        if (payload == null || !"event".equals(payload.get("type"))) return;
+        Object event = payload.get("event");
+        Object result = event instanceof Map ? ((Map<?, ?>) event).get("result") : null;
+        if (!(result instanceof String)) return;
+        MapGeometry.Restricted now = null;
+        try { now = MapGeometry.restricted((String) result); } catch (Throwable ignored) { /* unreadable */ }
+        String shown = ((String) result).length() > 80 ? ((String) result).substring(0, 80) : (String) result;
+        restrictedNote = "template gave: " + shown;
+        if (now == null) return;
+        boolean changed;
+        synchronized (this) {
+            changed = restricted == null || !restricted.signature().equals(now.signature());
+            restricted = now;
+        }
+        if (changed) publish();
+    }
+
     private void handleEvent(String event, Map<String, Object> payload) {
+        if ("ks.ha.subscription.restricted".equals(event)) {
+            takeRestricted(payload);
+            return;
+        }
         String watched;
         synchronized (this) { watched = camera; }
         if (watched == null || payload == null || !("ks.ha.entity." + watched).equals(event)) return;
@@ -138,7 +182,7 @@ public final class DreamePlugin implements KioskPlugin {
             try { nowRestricted = MapGeometry.restricted(attrs); } catch (Throwable ignored) { /* unreadable: nothing is written */ }
             moved = moved || !java.util.Objects.equals(restricted == null ? null : restricted.signature(),
                     nowRestricted == null ? null : nowRestricted.signature());
-            restricted = nowRestricted;
+            if (nowRestricted != null) restricted = nowRestricted;      // never replace what is known with what could not be read
             if (sig.equals(signature)) {
                 if (moved) publish();
                 return;
@@ -819,7 +863,7 @@ public final class DreamePlugin implements KioskPlugin {
         try { now = MapGeometry.restricted(attrs); } catch (Throwable error) { restrictedNote += "; unreadable: " + error; }
         if (now == null && restrictedNote.indexOf("unreadable") < 0) restrictedNote += "; an item is not in a known shape";
         try { calib = MapGeometry.calibration(attrs) != null ? MapGeometry.calibration(attrs) : calib; } catch (Throwable ignored) { /* keep the old one */ }
-        synchronized (this) { restricted = now; }
+        if (now != null) synchronized (this) { restricted = now; }
         publish();
     }
 

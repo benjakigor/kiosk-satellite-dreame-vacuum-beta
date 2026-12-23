@@ -51,3 +51,5 @@ Beta 0.14.0: the "No-go zones" view has tools No-go / No-mop / Wall (two-handle 
 (or Home Assistant's refusal) shows under the map and as a toast; the plugin status page alone was too hidden.
 
 Beta 0.14.1: the no-go view reads the camera's walls/zones itself from Home Assistant (getHaEntityState) on show and before every add/remove (the event payload apparently lacked them); buttons are never disabled, they answer with a message; the view shows what the camera gave when it cannot read them.
+
+Beta 0.14.2: walls/zones come from a render_template subscription (host.haSubscribe key "restricted", result "walls|nogo|nomop" as tojson); the camera's whole state is over KS's 30 KB limit so neither events nor getHaEntityState carry them. Known data is never overwritten by an unreadable update.
