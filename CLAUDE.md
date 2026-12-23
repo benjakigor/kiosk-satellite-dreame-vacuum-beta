@@ -55,3 +55,5 @@ Beta 0.14.1: the no-go view reads the camera's walls/zones itself from Home Assi
 Beta 0.14.2: walls/zones come from a render_template subscription (host.haSubscribe key "restricted", result "walls|nogo|nomop" as tojson); the camera's whole state is over KS's 30 KB limit so neither events nor getHaEntityState carry them. Known data is never overwritten by an unreadable update.
 
 Beta 0.14.3: the camera's walls and zones are objects of the Dreame integration (as_dict gives {x0,y0,x1,y1} for a wall, {x0..y3, angle} for a zone; tojson cannot write them, printed they read [[...]]). MapGeometry.numbers accepts lists and these field maps; the template prints them plainly.
+
+Beta 0.14.4: no-go view draws existing walls/zones only when picked while the camera picture is shown (the picture draws them already).

@@ -566,6 +566,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                 int color = kind == 1 ? 0xFF3B82F6 : kind == 2 ? 0xFFD946EF : 0xFFEF4444;
                 for (int i = 0; i < list.size(); i++) {
                     boolean picked = pickMode && selKind == kind && selIndex == i;
+                    if (bitmap != null && !picked) continue;   // the picture already shows them: drawing them again looks like a second copy
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setStrokeWidth((picked ? 6 : 3) * density);
                     paint.setColor(picked ? 0xFFFFFFFF : color);
