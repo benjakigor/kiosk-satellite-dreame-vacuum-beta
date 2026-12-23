@@ -146,7 +146,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         DreamePlugin.Snapshot s = plugin.snapshot(mapName);
         canvas.setSnapshot(s);
         int n = s.picked.size();
-        modeButton.setText(zoneMode ? "Mode: Zone" : "Mode: Rooms");
+        modeButton.setText(zoneMode ? "Select: Zone ▾" : "Select: Rooms ▾");
         clearButton.setText(zoneMode ? "Reset zone" : "Clear");
         clearButton.setVisibility(zoneMode || n > 0 ? View.VISIBLE : View.GONE);
         timesButton.setText("×" + s.repeats);
@@ -159,9 +159,9 @@ final class ZoneViewFactory implements PluginViewFactory {
         waterButton.setVisibility(water.isEmpty() || "sweeping".equals(cleanMode) ? View.GONE : View.VISIBLE);
         startButton.setEnabled(s.ready || !zoneMode);
         if (!s.ready) note.setText("Waiting for the map. Open the card once if this stays empty.");
-        else if (zoneMode) note.setText("Drag the rectangle to move it, drag a corner to resize it, or draw a new one on empty map. Tap Mode, Suction or Water to change how it cleans.");
+        else if (zoneMode) note.setText("Drag the rectangle to move it, drag a corner to resize it, or draw a new one on empty map. Select: Rooms/Zone switches back to picking rooms. Mode, Suction and Water change how it cleans.");
         else if (mapName.isEmpty()) note.setText("The vacuum's map name is not known yet.");
-        else note.setText("Tap rooms to select them. Tap Mode, Suction or Water below to change how it cleans.");
+        else note.setText("Tap rooms to select them. Select: Rooms/Zone switches between picking rooms and drawing an area to clean. Mode, Suction and Water change how it cleans.");
     }
 
     /** Called by the plugin from any thread whenever its data changed. */

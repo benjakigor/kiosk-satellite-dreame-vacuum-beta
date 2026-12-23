@@ -279,17 +279,21 @@ _dock = {"type": "stack", "flex": 1, "height": 76, "children": [
 ]}
 for _b in _dock["children"]:
     _b.pop("flex")
-def _greyed(block, flex=None, fill=False):
-    block = {**block, "position": _pos} if fill else {**block, "fill": True}   # a positioned child gives the stack no height; fill makes it span the width so it reads left-aligned
+def _greyed(block, flex=None, fill=False, height=76):
+    # positioned children fill the stack, so they read left-aligned, but they give it no height: it gets an explicit one
+    vis = block.get("visible")
+    block = {**block, "position": _pos}
+    block.pop("visible", None)
     veil = {"type": "box", "position": _pos, "radius": 14, "fill": "=alpha(skin.card, 0.6)",
             "tap": {"action": "none"}, "hold": {"action": "none"}, "visible": "=showmap"}
     out = {"type": "stack", "children": [block, veil]}
     if flex: out["flex"] = flex
-    if fill: out["height"] = 76
+    out["height"] = height
+    if vis: out["visible"] = vis
     return out
 _locate = _btns[3]; _locate.pop("flex")
 _locate = _greyed(_locate, 1, True)
-_set = [_greyed(_g) for _g in _set]
+_set = [_greyed(_g, height=72) for _g in _set]
 _right = {"type": "column", "flex": 1, "gap": 10, "align": "stretch", "children": [
     {"type": "row", "gap": 8, "children": [_primary, _dock, _locate]},
 ] + _set}
@@ -461,7 +465,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.12.6", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "0.12.7", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",

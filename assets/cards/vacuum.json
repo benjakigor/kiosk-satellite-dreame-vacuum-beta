@@ -912,7 +912,12 @@
                       }
                     }
                   ],
-                  "fill": true
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -932,7 +937,8 @@
                   },
                   "visible": "=showmap"
                 }
-              ]
+              ],
+              "height": 72
             },
             {
               "type": "stack",
@@ -988,7 +994,12 @@
                       }
                     }
                   ],
-                  "fill": true
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -1008,7 +1019,8 @@
                   },
                   "visible": "=showmap"
                 }
-              ]
+              ],
+              "height": 72
             },
             {
               "type": "stack",
@@ -1064,8 +1076,12 @@
                       }
                     }
                   ],
-                  "visible": "=mode != 'sweeping'",
-                  "fill": true
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -1085,7 +1101,9 @@
                   },
                   "visible": "=showmap"
                 }
-              ]
+              ],
+              "height": 72,
+              "visible": "=mode != 'sweeping'"
             },
             {
               "type": "stack",
@@ -1135,7 +1153,12 @@
                       }
                     }
                   ],
-                  "fill": true
+                  "position": {
+                    "left": 0,
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0
+                  }
                 },
                 {
                   "type": "box",
@@ -1155,7 +1178,8 @@
                   },
                   "visible": "=showmap"
                 }
-              ]
+              ],
+              "height": 72
             }
           ]
         }
