@@ -569,6 +569,8 @@ public final class DreamePlugin implements KioskPlugin {
         int fontSize = 12;
         boolean ready;                       // the rooms are known
         boolean restrictedKnown;             // the walls and zones of the map could be read
+        MapGeometry.Restricted restricted;   // a copy of them, vacuum units
+        double[] calib;                      // picture pixels per vacuum unit
         double robotX = Double.NaN, robotY = Double.NaN, chargerX = Double.NaN, chargerY = Double.NaN;   // picture pixels, from Home Assistant
     }
 
@@ -599,6 +601,8 @@ public final class DreamePlugin implements KioskPlugin {
             s.chargerX = ((Number) charger.get("x")).doubleValue(); s.chargerY = ((Number) charger.get("y")).doubleValue();
         }
         s.restrictedKnown = restricted != null;
+        if (restricted != null) s.restricted = copyOf(restricted);
+        s.calib = calib;
         String prefix = vacuum + "|" + s.map + "|";
         for (String token : selected) if (token.startsWith(prefix)) s.picked.add(Integer.parseInt(token.substring(prefix.length())));
         return s;
@@ -775,44 +779,102 @@ public final class DreamePlugin implements KioskPlugin {
         });
     }
 
+    static final int KIND_NOGO = 0, KIND_NOMOP = 1, KIND_WALL = 2;
+
+    private void say(Consumer<String> report, String message, boolean error) {
+        try { host.status(message, error); } catch (Throwable ignored) { /* no status page */ }
+        if (report != null) {
+            try { report.accept(message); } catch (Throwable ignored) { /* the view is gone */ }
+        }
+    }
+
     /**
-     * Adds one no-go or no-mop zone given in picture pixels. The service replaces everything the map holds, so the walls and
-     * zones read from the camera are sent back with it; when they cannot be read whole, nothing is sent.
+     * Adds one no-go zone, no-mop zone or wall given in picture pixels. The service replaces everything the map holds, so the
+     * walls and zones read from the camera are sent back with it; when they cannot be read whole, nothing is sent.
      */
-    void addRestricted(boolean noMop, double u0, double v0, double u1, double v1) {
+    void addRestricted(int kind, double u0, double v0, double u1, double v1, Consumer<String> report) {
         String entity;
         double[] c;
         MapGeometry.Restricted current;
         synchronized (this) { entity = vacuum; c = calib; current = restricted; }
         if (!ENTITY.matcher(entity).matches() || c == null) {
-            host.status("The map is not ready yet", true);
+            say(report, "The map is not ready yet", true);
             return;
         }
         if (current == null) {
-            host.status("The existing walls and zones cannot be read, so nothing was changed", true);
+            say(report, "The existing walls and zones cannot be read, so nothing was changed", true);
             return;
         }
         double[] a = MapGeometry.toVacuum(c, u0, v0), b = MapGeometry.toVacuum(c, u1, v1);
         if (a == null || b == null) {
-            host.status("Could not place the zone on the map", true);
+            say(report, "Could not place it on the map", true);
             return;
         }
-        long x0 = Math.round(Math.min(a[0], b[0])), x1 = Math.round(Math.max(a[0], b[0]));
-        long y0 = Math.round(Math.min(a[1], b[1])), y1 = Math.round(Math.max(a[1], b[1]));
-        if (x1 - x0 < 100 || y1 - y0 < 100 || Math.abs(x0) > 100000 || Math.abs(x1) > 100000
-                || Math.abs(y0) > 100000 || Math.abs(y1) > 100000) {
-            host.status("The zone is too small or outside the map", true);
-            return;
+        long[] item;
+        if (kind == KIND_WALL) {
+            item = new long[] {Math.round(a[0]), Math.round(a[1]), Math.round(b[0]), Math.round(b[1])};
+            if (Math.hypot(item[2] - item[0], item[3] - item[1]) < 100) {
+                say(report, "The wall is too short", true);
+                return;
+            }
+        } else {
+            item = new long[] {Math.round(Math.min(a[0], b[0])), Math.round(Math.min(a[1], b[1])),
+                    Math.round(Math.max(a[0], b[0])), Math.round(Math.max(a[1], b[1]))};
+            if (item[2] - item[0] < 100 || item[3] - item[1] < 100) {
+                say(report, "The zone is too small", true);
+                return;
+            }
+        }
+        for (long v : item) {
+            if (Math.abs(v) > 100000) {
+                say(report, "That is outside the map", true);
+                return;
+            }
         }
         if (current.walls.size() + current.nogo.size() + current.nomop.size() >= 30) {
-            host.status("Too many walls and zones on this map", true);
+            say(report, "Too many walls and zones on this map", true);
             return;
         }
+        MapGeometry.Restricted next = copyOf(current);
+        (kind == KIND_WALL ? next.walls : kind == KIND_NOMOP ? next.nomop : next.nogo).add(item);
+        write(entity, next, kind == KIND_WALL ? "Wall added" : kind == KIND_NOMOP ? "No-mop zone added" : "No-go zone added", report);
+    }
+
+    /** Removes one wall or zone, or everything when {@code kind} is -1. Whatever stays is sent back. */
+    void removeRestricted(int kind, int index, Consumer<String> report) {
+        String entity;
+        MapGeometry.Restricted current;
+        synchronized (this) { entity = vacuum; current = restricted; }
+        if (!ENTITY.matcher(entity).matches()) return;
+        if (current == null) {
+            say(report, "The existing walls and zones cannot be read, so nothing was changed", true);
+            return;
+        }
+        MapGeometry.Restricted next = copyOf(current);
+        if (kind < 0) {
+            next.walls.clear(); next.nogo.clear(); next.nomop.clear();
+        } else {
+            List<long[]> list = kind == KIND_WALL ? next.walls : kind == KIND_NOMOP ? next.nomop : next.nogo;
+            if (index < 0 || index >= list.size()) {
+                say(report, "Pick a wall or zone first", true);
+                return;
+            }
+            list.remove(index);
+        }
+        write(entity, next, kind < 0 ? "Everything removed" : "Removed", report);
+    }
+
+    private static MapGeometry.Restricted copyOf(MapGeometry.Restricted from) {
+        MapGeometry.Restricted out = new MapGeometry.Restricted();
+        out.walls.addAll(from.walls); out.nogo.addAll(from.nogo); out.nomop.addAll(from.nomop);
+        return out;
+    }
+
+    private void write(String entity, MapGeometry.Restricted set, String done, Consumer<String> report) {
         List<Object> walls = new ArrayList<>(), zones = new ArrayList<>(), noMops = new ArrayList<>();
-        for (long[] w : current.walls) walls.add(longs(w));
-        for (long[] z : current.nogo) zones.add(longs(z));
-        for (long[] z : current.nomop) noMops.add(longs(z));
-        (noMop ? noMops : zones).add(longs(new long[] {x0, y0, x1, y1}));
+        for (long[] w : set.walls) walls.add(longs(w));
+        for (long[] z : set.nogo) zones.add(longs(z));
+        for (long[] z : set.nomop) noMops.add(longs(z));
         Map<String, Object> data = new HashMap<>();
         data.put("walls", walls);
         data.put("zones", zones);
@@ -823,8 +885,8 @@ public final class DreamePlugin implements KioskPlugin {
         message.put("service", "vacuum_set_restricted_zone");
         message.put("service_data", data);
         message.put("target", Collections.singletonMap("entity_id", entity));
-        host.haCall(message, (ok, result, error) ->
-                host.status(ok ? (noMop ? "No-mop zone added" : "No-go zone added") : "Could not add the zone: " + error, !ok));
+        say(report, "Sending to the vacuum…", false);
+        host.haCall(message, (ok, result, error) -> say(report, ok ? done : "Home Assistant refused: " + error, !ok));
     }
 
     private static List<Object> longs(long[] values) {

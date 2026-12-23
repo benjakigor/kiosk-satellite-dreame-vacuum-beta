@@ -45,3 +45,7 @@ Beta 0.13.0: second view `ks://view/dreame-vacuum-beta/restricted` ("No-go zones
 Tasshack docs, not confirmed). The service replaces the whole set, so the plugin re-sends what the camera holds
 (`virtual_walls` as [x0,y0,x1,y1], `no_go_areas` and `no_mopping_areas` as 8 corner numbers, sent back as [x0,y0,x1,y1])
 and writes nothing when `MapGeometry.restricted` cannot read all of it. Deleting zones is not done yet.
+
+Beta 0.14.0: the "No-go zones" view has tools No-go / No-mop / Wall (two-handle line) / Remove. It draws every wall and zone the camera lists
+(also those made in the Dreame app), tapping one selects it, "Delete selected" and a two-tap "Delete all" resend the rest. The plugin's answer
+(or Home Assistant's refusal) shows under the map and as a toast; the plugin status page alone was too hidden.
