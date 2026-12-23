@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "dreame-vacuum-beta",
   "name": "Dreame Vacuum Card Beta",
-  "version": "0.12.8",
+  "version": "0.13.0",
   "icon": "icon.png",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.29",
@@ -22,6 +22,13 @@
       "key": "zones",
       "title": "Vacuum map",
       "icon": "mdi:map",
+      "layout": "standard",
+      "quickControls": true
+    },
+    {
+      "key": "restricted",
+      "title": "No-go zones",
+      "icon": "mdi:map-marker-off",
       "layout": "standard",
       "quickControls": true
     }

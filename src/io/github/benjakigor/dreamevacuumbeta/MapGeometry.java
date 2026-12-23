@@ -204,4 +204,79 @@ public final class MapGeometry {
     static double round(double v) {
         return Math.round(v * 10) / 10.0;
     }
+
+    /** The walls, no-go zones and no-mop zones a map holds, as whole numbers in vacuum units: walls and zones as {x0, y0, x1, y1}. */
+    public static final class Restricted {
+        public final List<long[]> walls = new ArrayList<>(), nogo = new ArrayList<>(), nomop = new ArrayList<>();
+
+        /** What the three lists hold, to tell when they changed. */
+        public String signature() {
+            StringBuilder out = new StringBuilder();
+            for (List<long[]> list : java.util.Arrays.asList(walls, nogo, nomop)) {
+                for (long[] item : list) out.append(java.util.Arrays.toString(item));
+                out.append('|');
+            }
+            return out.toString();
+        }
+    }
+
+    /**
+     * The camera's {@code virtual_walls}, {@code no_go_areas} and {@code no_mopping_areas}. Null unless all three are there and
+     * every item is understood: a wall is four numbers, a zone is the four numbers of a rectangle or the eight of its corners when
+     * that rectangle is not tilted. Anything else means the plugin cannot send the set back whole, so it must not write at all.
+     */
+    public static Restricted restricted(Map<?, ?> attributes) {
+        Object walls = attributes.get("virtual_walls"), nogo = attributes.get("no_go_areas"), nomop = attributes.get("no_mopping_areas");
+        if (!(walls instanceof List) || !(nogo instanceof List) || !(nomop instanceof List)) return null;
+        if (((List<?>) walls).size() > 30 || ((List<?>) nogo).size() > 30 || ((List<?>) nomop).size() > 30) return null;
+        Restricted out = new Restricted();
+        for (Object item : (List<?>) walls) {
+            double[] n = numbers(item);
+            if (n == null || n.length != 4) return null;
+            out.walls.add(new long[] {Math.round(n[0]), Math.round(n[1]), Math.round(n[2]), Math.round(n[3])});
+        }
+        for (Object item : (List<?>) nogo) {
+            long[] zone = zone(item);
+            if (zone == null) return null;
+            out.nogo.add(zone);
+        }
+        for (Object item : (List<?>) nomop) {
+            long[] zone = zone(item);
+            if (zone == null) return null;
+            out.nomop.add(zone);
+        }
+        return out;
+    }
+
+    private static double[] numbers(Object item) {
+        if (!(item instanceof List)) return null;
+        List<?> list = (List<?>) item;
+        double[] out = new double[list.size()];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = num(list.get(i));
+            if (Double.isNaN(out[i]) || Double.isInfinite(out[i])) return null;
+        }
+        return out;
+    }
+
+    private static long[] zone(Object item) {
+        double[] n = numbers(item);
+        if (n == null) return null;
+        if (n.length == 4) {
+            return new long[] {Math.round(Math.min(n[0], n[2])), Math.round(Math.min(n[1], n[3])),
+                    Math.round(Math.max(n[0], n[2])), Math.round(Math.max(n[1], n[3]))};
+        }
+        if (n.length != 8) return null;
+        double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE;
+        for (int i = 0; i < 8; i += 2) {
+            minX = Math.min(minX, n[i]); maxX = Math.max(maxX, n[i]);
+            minY = Math.min(minY, n[i + 1]); maxY = Math.max(maxY, n[i + 1]);
+        }
+        for (int i = 0; i < 8; i += 2) {      // every corner must sit on a corner of the box: the rectangle is not tilted
+            if (n[i] != minX && n[i] != maxX) return null;
+            if (n[i + 1] != minY && n[i + 1] != maxY) return null;
+        }
+        if (maxX - minX < 1 || maxY - minY < 1) return null;
+        return new long[] {Math.round(minX), Math.round(minY), Math.round(maxX), Math.round(maxY)};
+    }
 }

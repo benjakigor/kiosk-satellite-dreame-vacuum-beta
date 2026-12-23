@@ -470,6 +470,37 @@
                 },
                 {
                   "type": "box",
+                  "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'",
+                  "padding": [
+                    6,
+                    12
+                  ],
+                  "radius": 12,
+                  "fill": "skin.box",
+                  "tap": {
+                    "action": "navigate",
+                    "navigation_path": "ks://view/dreame-vacuum-beta/restricted"
+                  },
+                  "child": {
+                    "type": "row",
+                    "gap": 6,
+                    "align": "center",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "icon": "mdi:map-marker-off",
+                        "size": 18
+                      },
+                      {
+                        "type": "text",
+                        "text": "No-go zones",
+                        "size": "=size.state"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "box",
                   "visible": "=selon && nsel > 0 && !showmap",
                   "padding": [
                     6,

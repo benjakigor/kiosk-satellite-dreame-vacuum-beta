@@ -39,3 +39,9 @@ Beta 0.12.6: setting groups in the card's right column are un-positioned stack c
 Beta 0.12.7: card setting groups are full-size positioned stack children with explicit height 72 (left aligned); view's map button is "Select: Rooms/Zone" with an instruction line.
 
 Beta 0.12.8: view's Mode/Suction/Water pills cycle on tap (no list); Zone mode has the one rectangle only, no drawing new ones.
+
+Beta 0.13.0: second view `ks://view/dreame-vacuum-beta/restricted` ("No-go zones", card button) adds a no-go or no-mop zone with
+`dreame_vacuum.vacuum_set_restricted_zone` (fields `walls`, `zones` (no-go), `no_mops`; the key names are inferred from the
+Tasshack docs, not confirmed). The service replaces the whole set, so the plugin re-sends what the camera holds
+(`virtual_walls` as [x0,y0,x1,y1], `no_go_areas` and `no_mopping_areas` as 8 corner numbers, sent back as [x0,y0,x1,y1])
+and writes nothing when `MapGeometry.restricted` cannot read all of it. Deleting zones is not done yet.

@@ -91,6 +91,21 @@ public final class MapGeometryTest {
         double[] back = MapGeometry.toVacuum(calib, 437 + (-0.08) * (-196), 434 + (-0.08) * (-3));
         assert back != null && Math.abs(back[0] + 3) < 0.01 && Math.abs(back[1] + 196) < 0.01 : Arrays.toString(back);
         assert MapGeometry.toVacuum(null, 1, 1) == null;
+        // Walls and zones as Home Assistant gives them (taken from the real camera).
+        Map<String, Object> restrictedAttributes = new HashMap<>();
+        restrictedAttributes.put("virtual_walls", Arrays.asList(Arrays.asList(3416, 2098, 3416, -1421)));
+        restrictedAttributes.put("no_go_areas", Arrays.asList(Arrays.asList(-1918, -2315, 2, -2315, 2, -393, -1918, -393)));
+        restrictedAttributes.put("no_mopping_areas", Arrays.asList(Arrays.asList(869, 2300, 2790, 2300, 2790, 4222, 869, 4222)));
+        MapGeometry.Restricted restricted = MapGeometry.restricted(restrictedAttributes);
+        assert restricted != null && restricted.walls.size() == 1 && restricted.nogo.size() == 1 && restricted.nomop.size() == 1;
+        assert Arrays.equals(restricted.nogo.get(0), new long[] {-1918, -2315, 2, -393});
+        assert Arrays.equals(restricted.nomop.get(0), new long[] {869, 2300, 2790, 4222});
+        assert Arrays.equals(restricted.walls.get(0), new long[] {3416, 2098, 3416, -1421});
+        // a tilted zone, or a missing list, means: do not write anything
+        restrictedAttributes.put("no_go_areas", Arrays.asList(Arrays.asList(0, 0, 10, 5, 20, 20, 5, 15)));
+        assert MapGeometry.restricted(restrictedAttributes) == null;
+        restrictedAttributes.remove("no_go_areas");
+        assert MapGeometry.restricted(restrictedAttributes) == null;
         System.out.println("MapGeometryTest OK");
     }
 }

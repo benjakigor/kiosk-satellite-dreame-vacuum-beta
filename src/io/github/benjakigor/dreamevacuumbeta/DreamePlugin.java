@@ -44,6 +44,7 @@ public final class DreamePlugin implements KioskPlugin {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private Map<String, Object> robot;      // the robot and the charger in picture pixels, null when unknown
     private Map<String, Object> charger;
+    private MapGeometry.Restricted restricted;   // walls and zones the map holds now, null when unreadable
     private double[] calib;            // picture pixels per vacuum unit, for the zone view
     private volatile Runnable viewListener;   // set by the zone view while it is open, told when the data changes
     private String markerNote;           // what the camera gave for the robot position, shown by the debug view
@@ -61,7 +62,8 @@ public final class DreamePlugin implements KioskPlugin {
     @Override public void start(PluginHost host, Map<String, Object> settings) {
         this.host = host;
         try {
-            host.registerView("zones", new ZoneViewFactory(this));
+            host.registerView("zones", new ZoneViewFactory(this, false));
+            host.registerView("restricted", new ZoneViewFactory(this, true));
         } catch (Throwable ignored) {
             // an older Kiosk Satellite has no plugin views: the card still works
         }
@@ -132,6 +134,11 @@ public final class DreamePlugin implements KioskPlugin {
             robot = nowRobot;
             charger = nowCharger;
             try { calib = MapGeometry.calibration(attrs); } catch (Throwable ignored) { calib = null; }
+            MapGeometry.Restricted nowRestricted = null;
+            try { nowRestricted = MapGeometry.restricted(attrs); } catch (Throwable ignored) { /* unreadable: nothing is written */ }
+            moved = moved || !java.util.Objects.equals(restricted == null ? null : restricted.signature(),
+                    nowRestricted == null ? null : nowRestricted.signature());
+            restricted = nowRestricted;
             if (sig.equals(signature)) {
                 if (moved) publish();
                 return;
@@ -146,7 +153,7 @@ public final class DreamePlugin implements KioskPlugin {
     }
 
     @Override public void stop() {
-        try { host.unregisterView("zones"); } catch (Throwable ignored) { /* no views on this Kiosk Satellite */ }
+        try { host.unregisterView("zones"); host.unregisterView("restricted"); } catch (Throwable ignored) { /* no views on this Kiosk Satellite */ }
         network.shutdownNow();
     }
 
@@ -561,6 +568,7 @@ public final class DreamePlugin implements KioskPlugin {
         int repeats = 1;
         int fontSize = 12;
         boolean ready;                       // the rooms are known
+        boolean restrictedKnown;             // the walls and zones of the map could be read
         double robotX = Double.NaN, robotY = Double.NaN, chargerX = Double.NaN, chargerY = Double.NaN;   // picture pixels, from Home Assistant
     }
 
@@ -590,6 +598,7 @@ public final class DreamePlugin implements KioskPlugin {
         if (charger != null && charger.get("x") instanceof Number && charger.get("y") instanceof Number) {
             s.chargerX = ((Number) charger.get("x")).doubleValue(); s.chargerY = ((Number) charger.get("y")).doubleValue();
         }
+        s.restrictedKnown = restricted != null;
         String prefix = vacuum + "|" + s.map + "|";
         for (String token : selected) if (token.startsWith(prefix)) s.picked.add(Integer.parseInt(token.substring(prefix.length())));
         return s;
@@ -764,5 +773,63 @@ public final class DreamePlugin implements KioskPlugin {
         host.haCall(message, (ok, result, error) -> {
             if (!ok) host.status("Could not change " + suffix.replace('_', ' ') + ": " + error, true);
         });
+    }
+
+    /**
+     * Adds one no-go or no-mop zone given in picture pixels. The service replaces everything the map holds, so the walls and
+     * zones read from the camera are sent back with it; when they cannot be read whole, nothing is sent.
+     */
+    void addRestricted(boolean noMop, double u0, double v0, double u1, double v1) {
+        String entity;
+        double[] c;
+        MapGeometry.Restricted current;
+        synchronized (this) { entity = vacuum; c = calib; current = restricted; }
+        if (!ENTITY.matcher(entity).matches() || c == null) {
+            host.status("The map is not ready yet", true);
+            return;
+        }
+        if (current == null) {
+            host.status("The existing walls and zones cannot be read, so nothing was changed", true);
+            return;
+        }
+        double[] a = MapGeometry.toVacuum(c, u0, v0), b = MapGeometry.toVacuum(c, u1, v1);
+        if (a == null || b == null) {
+            host.status("Could not place the zone on the map", true);
+            return;
+        }
+        long x0 = Math.round(Math.min(a[0], b[0])), x1 = Math.round(Math.max(a[0], b[0]));
+        long y0 = Math.round(Math.min(a[1], b[1])), y1 = Math.round(Math.max(a[1], b[1]));
+        if (x1 - x0 < 100 || y1 - y0 < 100 || Math.abs(x0) > 100000 || Math.abs(x1) > 100000
+                || Math.abs(y0) > 100000 || Math.abs(y1) > 100000) {
+            host.status("The zone is too small or outside the map", true);
+            return;
+        }
+        if (current.walls.size() + current.nogo.size() + current.nomop.size() >= 30) {
+            host.status("Too many walls and zones on this map", true);
+            return;
+        }
+        List<Object> walls = new ArrayList<>(), zones = new ArrayList<>(), noMops = new ArrayList<>();
+        for (long[] w : current.walls) walls.add(longs(w));
+        for (long[] z : current.nogo) zones.add(longs(z));
+        for (long[] z : current.nomop) noMops.add(longs(z));
+        (noMop ? noMops : zones).add(longs(new long[] {x0, y0, x1, y1}));
+        Map<String, Object> data = new HashMap<>();
+        data.put("walls", walls);
+        data.put("zones", zones);
+        data.put("no_mops", noMops);
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "call_service");
+        message.put("domain", "dreame_vacuum");
+        message.put("service", "vacuum_set_restricted_zone");
+        message.put("service_data", data);
+        message.put("target", Collections.singletonMap("entity_id", entity));
+        host.haCall(message, (ok, result, error) ->
+                host.status(ok ? (noMop ? "No-mop zone added" : "No-go zone added") : "Could not add the zone: " + error, !ok));
+    }
+
+    private static List<Object> longs(long[] values) {
+        List<Object> out = new ArrayList<>();
+        for (long v : values) out.add(v);
+        return out;
     }
 }

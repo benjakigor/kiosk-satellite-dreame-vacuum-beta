@@ -43,7 +43,14 @@ final class ZoneViewFactory implements PluginViewFactory {
     private boolean loading;
     private String cleanMode = "", suction = "", water = "";
 
-    ZoneViewFactory(DreamePlugin plugin) { this.plugin = plugin; }
+    private final boolean restrictedOnly;   // the second view: only places no-go and no-mop zones
+    private boolean noMop;
+
+    ZoneViewFactory(DreamePlugin plugin, boolean restrictedOnly) {
+        this.plugin = plugin;
+        this.restrictedOnly = restrictedOnly;
+        this.zoneMode = restrictedOnly;
+    }
 
     /** Runs on the background thread; Kiosk Satellite reuses this factory after it destroyed a view, so a stopped thread is replaced. */
     private synchronized void run(Runnable task) {
@@ -95,6 +102,11 @@ final class ZoneViewFactory implements PluginViewFactory {
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         modeButton.setOnClickListener(v -> {
+            if (restrictedOnly) {
+                noMop = !noMop;
+                refresh();
+                return;
+            }
             zoneMode = !zoneMode;
             canvas.setZoneMode(zoneMode);
             refresh();
@@ -109,7 +121,10 @@ final class ZoneViewFactory implements PluginViewFactory {
             plugin.setCleaningTimes(s.repeats % 3 + 1);
         });
         startButton.setOnClickListener(v -> {
-            if (zoneMode) {
+            if (restrictedOnly) {
+                RectF zone = canvas.zone();
+                if (zone != null) plugin.addRestricted(noMop, zone.left, zone.top, zone.right, zone.bottom);
+            } else if (zoneMode) {
                 RectF zone = canvas.zone();
                 if (zone == null) return;
                 DreamePlugin.Snapshot s = plugin.snapshot(mapName);
@@ -127,6 +142,11 @@ final class ZoneViewFactory implements PluginViewFactory {
             @Override public void onZoneChanged() { refresh(); }
         });
         canvas.setStyle(theme);
+        if (restrictedOnly) {
+            canvas.setZoneMode(true);
+            options.setVisibility(View.GONE);
+            timesButton.setVisibility(View.GONE);
+        }
         refresh();
         return root;
     }
@@ -146,6 +166,19 @@ final class ZoneViewFactory implements PluginViewFactory {
         DreamePlugin.Snapshot s = plugin.snapshot(mapName);
         canvas.setSnapshot(s);
         int n = s.picked.size();
+        if (restrictedOnly) {
+            canvas.setZoneColor(noMop ? 0xFF3B82F6 : 0xFFEF4444);
+            modeButton.setText(noMop ? "Type: No-mop zone" : "Type: No-go zone");
+            clearButton.setText("Reset zone");
+            clearButton.setVisibility(View.VISIBLE);
+            timesButton.setVisibility(View.GONE);
+            startButton.setText(noMop ? "Add no-mop zone" : "Add no-go zone");
+            startButton.setEnabled(s.ready && s.restrictedKnown);
+            if (!s.ready) note.setText("Waiting for the map. Open the card once if this stays empty.");
+            else if (!s.restrictedKnown) note.setText("The map's existing walls and zones cannot be read, so nothing can be added safely.");
+            else note.setText("Drag the rectangle over the area and drag a corner to resize it, then add it. Type switches between no-go (red) and no-mop (blue). Existing walls and zones are kept.");
+            return;
+        }
         modeButton.setText(zoneMode ? "Select: Zone" : "Select: Rooms");
         clearButton.setText(zoneMode ? "Reset zone" : "Clear");
         clearButton.setVisibility(zoneMode || n > 0 ? View.VISIBLE : View.GONE);
@@ -298,6 +331,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         private Bitmap bitmap;
         private Listener listener;
         private boolean zoneMode;
+        private int zoneColor = 0;
         private RectF zone;                    // picture pixels
         private int drag = DRAG_NONE;
         private float anchorU, anchorV;        // the corner that stays put while another is dragged
@@ -326,6 +360,7 @@ final class ZoneViewFactory implements PluginViewFactory {
             invalidate();
         }
 
+        void setZoneColor(int color) { if (zoneColor != color) { zoneColor = color; invalidate(); } }
         void setListener(Listener listener) { this.listener = listener; }
         void setBitmap(Bitmap bitmap) { this.bitmap = bitmap; invalidate(); }
         RectF zone() { return zone == null ? null : new RectF(zone); }
@@ -338,6 +373,7 @@ final class ZoneViewFactory implements PluginViewFactory {
 
         void setSnapshot(DreamePlugin.Snapshot s) {
             snap = s;
+            if (zoneMode && zone == null) resetZone();     // the rectangle appears as soon as the map is known
             invalidate();
         }
 
@@ -435,12 +471,13 @@ final class ZoneViewFactory implements PluginViewFactory {
 
         private void drawZone(Canvas canvas) {
             float l = sx(zone.left), t = sy(zone.top), r = sx(zone.right), b = sy(zone.bottom);
+            int color = zoneColor != 0 ? zoneColor : primary;
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(withAlpha(primary, 60));
+            paint.setColor(withAlpha(color, 60));
             canvas.drawRect(l, t, r, b, paint);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(3 * density);
-            paint.setColor(primary);
+            paint.setColor(color);
             canvas.drawRect(l, t, r, b, paint);
             float hr = 11 * density;
             float[][] corners = {{l, t}, {r, t}, {l, b}, {r, b}};
@@ -449,7 +486,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                 paint.setColor(0xFFFFFFFF);
                 canvas.drawCircle(c[0], c[1], hr, paint);
                 paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(primary);
+                paint.setColor(color);
                 canvas.drawCircle(c[0], c[1], hr, paint);
             }
             paint.setStyle(Paint.Style.FILL);
