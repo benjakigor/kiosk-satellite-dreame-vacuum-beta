@@ -49,3 +49,5 @@ and writes nothing when `MapGeometry.restricted` cannot read all of it. Deleting
 Beta 0.14.0: the "No-go zones" view has tools No-go / No-mop / Wall (two-handle line) / Remove. It draws every wall and zone the camera lists
 (also those made in the Dreame app), tapping one selects it, "Delete selected" and a two-tap "Delete all" resend the rest. The plugin's answer
 (or Home Assistant's refusal) shows under the map and as a toast; the plugin status page alone was too hidden.
+
+Beta 0.14.1: the no-go view reads the camera's walls/zones itself from Home Assistant (getHaEntityState) on show and before every add/remove (the event payload apparently lacked them); buttons are never disabled, they answer with a message; the view shows what the camera gave when it cannot read them.

@@ -569,6 +569,7 @@ public final class DreamePlugin implements KioskPlugin {
         int fontSize = 12;
         boolean ready;                       // the rooms are known
         boolean restrictedKnown;             // the walls and zones of the map could be read
+        String restrictedNote = "";          // what the camera gave for them, when they could not be read
         MapGeometry.Restricted restricted;   // a copy of them, vacuum units
         double[] calib;                      // picture pixels per vacuum unit
         double robotX = Double.NaN, robotY = Double.NaN, chargerX = Double.NaN, chargerY = Double.NaN;   // picture pixels, from Home Assistant
@@ -601,6 +602,7 @@ public final class DreamePlugin implements KioskPlugin {
             s.chargerX = ((Number) charger.get("x")).doubleValue(); s.chargerY = ((Number) charger.get("y")).doubleValue();
         }
         s.restrictedKnown = restricted != null;
+        s.restrictedNote = restrictedNote;
         if (restricted != null) s.restricted = copyOf(restricted);
         s.calib = calib;
         String prefix = vacuum + "|" + s.map + "|";
@@ -777,6 +779,48 @@ public final class DreamePlugin implements KioskPlugin {
         host.haCall(message, (ok, result, error) -> {
             if (!ok) host.status("Could not change " + suffix.replace('_', ' ') + ": " + error, true);
         });
+    }
+
+    private volatile String restrictedNote = "";
+
+    String restrictedNote() { return restrictedNote; }
+
+    private static String describe(Object value) {
+        return value == null ? "missing" : value.getClass().getSimpleName() + (value instanceof java.util.Collection ? "(" + ((java.util.Collection<?>) value).size() + ")" : "");
+    }
+
+    /** Reads the camera's attributes straight from Home Assistant and takes the walls and zones from them. Blocks: never on the main thread. */
+    void refreshRestricted() {
+        final String entity;
+        synchronized (this) { entity = camera; }
+        if (entity == null) { restrictedNote = "no map camera"; return; }
+        final Map<?, ?>[] holder = new Map<?, ?>[1];
+        final CountDownLatch done = new CountDownLatch(1);
+        try {
+            host.executeCommand("getHaEntityState", Collections.singletonMap("entityId", entity), (ok, data, error) -> {
+                try {
+                    Object attributes = ok && data instanceof Map ? ((Map<?, ?>) data).get("attributes") : null;
+                    if (attributes instanceof Map) holder[0] = (Map<?, ?>) attributes;
+                    else restrictedNote = "Home Assistant gave no attributes" + (ok ? "" : ": " + error);
+                } finally {
+                    done.countDown();
+                }
+            });
+            done.await(6, TimeUnit.SECONDS);
+        } catch (Throwable error) {
+            restrictedNote = "could not ask Home Assistant: " + error;
+            return;
+        }
+        Map<?, ?> attrs = holder[0];
+        if (attrs == null) return;
+        restrictedNote = "virtual_walls " + describe(attrs.get("virtual_walls")) + ", no_go_areas " + describe(attrs.get("no_go_areas"))
+                + ", no_mopping_areas " + describe(attrs.get("no_mopping_areas"));
+        MapGeometry.Restricted now = null;
+        try { now = MapGeometry.restricted(attrs); } catch (Throwable error) { restrictedNote += "; unreadable: " + error; }
+        if (now == null && restrictedNote.indexOf("unreadable") < 0) restrictedNote += "; an item is not in a known shape";
+        try { calib = MapGeometry.calibration(attrs) != null ? MapGeometry.calibration(attrs) : calib; } catch (Throwable ignored) { /* keep the old one */ }
+        synchronized (this) { restricted = now; }
+        publish();
     }
 
     static final int KIND_NOGO = 0, KIND_NOMOP = 1, KIND_WALL = 2;

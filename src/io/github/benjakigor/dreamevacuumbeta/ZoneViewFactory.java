@@ -126,7 +126,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                     canvas.resetShape();
                 } else if (confirmAll) {
                     confirmAll = false;
-                    plugin.removeRestricted(-1, 0, report);
+                    run(() -> { plugin.refreshRestricted(); plugin.removeRestricted(-1, 0, report); });
                 } else {
                     confirmAll = true;
                 }
@@ -144,16 +144,17 @@ final class ZoneViewFactory implements PluginViewFactory {
         startButton.setOnClickListener(v -> {
             if (restrictedOnly) {
                 confirmAll = false;
+                report.accept("Working…");
                 if (tool == 3) {
-                    int[] picked = canvas.selected();
-                    plugin.removeRestricted(picked[0], picked[1], report);
+                    final int[] picked = canvas.selected();
+                    run(() -> { plugin.refreshRestricted(); plugin.removeRestricted(picked[0], picked[1], report); });
                 } else if (tool == 2) {
-                    float[] line = canvas.line();
-                    if (line != null) plugin.addRestricted(DreamePlugin.KIND_WALL, line[0], line[1], line[2], line[3], report);
+                    final float[] line = canvas.line();
+                    if (line != null) run(() -> { plugin.refreshRestricted(); plugin.addRestricted(DreamePlugin.KIND_WALL, line[0], line[1], line[2], line[3], report); });
                 } else {
-                    RectF zone = canvas.zone();
-                    if (zone != null) plugin.addRestricted(tool == 1 ? DreamePlugin.KIND_NOMOP : DreamePlugin.KIND_NOGO,
-                            zone.left, zone.top, zone.right, zone.bottom, report);
+                    final RectF zone = canvas.zone();
+                    final int kind = tool == 1 ? DreamePlugin.KIND_NOMOP : DreamePlugin.KIND_NOGO;
+                    if (zone != null) run(() -> { plugin.refreshRestricted(); plugin.addRestricted(kind, zone.left, zone.top, zone.right, zone.bottom, report); });
                 }
             } else if (zoneMode) {
                 RectF zone = canvas.zone();
@@ -219,10 +220,10 @@ final class ZoneViewFactory implements PluginViewFactory {
             }
             clearButton.setVisibility(View.VISIBLE);
             timesButton.setVisibility(View.GONE);
-            startButton.setEnabled(s.ready && s.restrictedKnown && (tool < 3 || canvas.selected()[0] >= 0));
+            startButton.setEnabled(true);
             String help;
             if (!s.ready) help = "Waiting for the map. Open the card once if this stays empty.";
-            else if (!s.restrictedKnown) help = "The map's existing walls and zones cannot be read, so nothing can be changed safely.";
+            else if (!s.restrictedKnown) help = "The map's existing walls and zones cannot be read, so nothing can be changed safely. The camera gave: " + s.restrictedNote;
             else if (tool == 3) help = "Tap a wall or zone on the map to select it, then delete it. Everything the map holds is listed here, also what was drawn in the Dreame app.";
             else if (tool == 2) help = "Drag the two ends of the line, or drag the line to move it, then add it. Tool switches between no-go zone (red), no-mop zone (blue), wall (purple) and remove. Existing walls and zones are kept.";
             else help = "Drag the rectangle over the area and drag a corner to resize it, then add it. Tool switches between no-go zone (red), no-mop zone (blue), wall (purple) and remove. Existing walls and zones are kept.";
@@ -343,6 +344,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         pictureAt = 0;
         refresh();
         loadPicture();
+        if (restrictedOnly) run(() -> { plugin.refreshRestricted(); main.post(() -> { if (shown && canvas != null) refresh(); }); });
     }
 
     @Override public void onHide(View view) {
