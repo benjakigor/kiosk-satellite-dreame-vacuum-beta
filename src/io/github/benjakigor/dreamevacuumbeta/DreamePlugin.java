@@ -101,8 +101,9 @@ public final class DreamePlugin implements KioskPlugin {
         String entity = camera;
         Map<String, Object> message = new HashMap<>();
         message.put("type", "render_template");
-        message.put("template", "{{ state_attr('" + entity + "', 'virtual_walls') | tojson }}|{{ state_attr('" + entity
-                + "', 'no_go_areas') | tojson }}|{{ state_attr('" + entity + "', 'no_mopping_areas') | tojson }}");
+        // the walls and zones are objects of the integration: tojson cannot write them, but printed they read [[x0, y0, x1, y1]]
+        message.put("template", "{{ state_attr('" + entity + "', 'virtual_walls') }}|{{ state_attr('" + entity
+                + "', 'no_go_areas') }}|{{ state_attr('" + entity + "', 'no_mopping_areas') }}");
         try {
             host.haSubscribe("restricted", message, (ok, data, error) -> {
                 if (!ok) restrictedNote = "could not follow the walls and zones: " + error;

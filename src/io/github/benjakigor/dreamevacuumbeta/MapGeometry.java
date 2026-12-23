@@ -248,7 +248,22 @@ public final class MapGeometry {
         return out;
     }
 
+    private static final String[] CORNER_KEYS = {"x0", "y0", "x1", "y1", "x2", "y2", "x3", "y3"};
+
+    /** A wall or zone as the camera sends it: a list of numbers, or its own fields x0, y0, x1, y1 and for a zone x2 .. y3 (and an angle). */
     private static double[] numbers(Object item) {
+        if (item instanceof Map) {
+            Map<?, ?> fields = (Map<?, ?>) item;
+            Object angle = fields.get("angle");
+            if (angle instanceof Number && ((Number) angle).doubleValue() != 0) return null;    // a tilted zone
+            int count = fields.containsKey("x2") ? 8 : 4;
+            double[] out = new double[count];
+            for (int i = 0; i < count; i++) {
+                out[i] = num(fields.get(CORNER_KEYS[i]));
+                if (Double.isNaN(out[i]) || Double.isInfinite(out[i])) return null;
+            }
+            return out;
+        }
         if (!(item instanceof List)) return null;
         List<?> list = (List<?>) item;
         double[] out = new double[list.size()];

@@ -114,6 +114,23 @@ public final class MapGeometryTest {
         MapGeometry.Restricted none = MapGeometry.restricted("[]|[]|[]");
         assert none != null && none.walls.isEmpty() && none.nogo.isEmpty() && none.nomop.isEmpty();
         assert MapGeometry.restricted("null|[]|[]") == null && MapGeometry.restricted("[]|[]") == null && MapGeometry.restricted("[[1,2]|[]|[]") == null;
+        // As fields, the way the camera's own objects are sent when they are not lists.
+        Map<String, Object> wallFields = new HashMap<>();
+        wallFields.put("x0", 3416); wallFields.put("y0", 2098); wallFields.put("x1", 3416); wallFields.put("y1", -1421);
+        Map<String, Object> zoneFields = new HashMap<>();
+        int[] corners = {-1918, -2315, 2, -2315, 2, -393, -1918, -393};
+        for (int i = 0; i < 4; i++) { zoneFields.put("x" + i, corners[2 * i]); zoneFields.put("y" + i, corners[2 * i + 1]); }
+        zoneFields.put("angle", null);
+        Map<String, Object> fieldAttributes = new HashMap<>();
+        fieldAttributes.put("virtual_walls", Arrays.asList(wallFields));
+        fieldAttributes.put("no_go_areas", Arrays.asList(zoneFields));
+        fieldAttributes.put("no_mopping_areas", new java.util.ArrayList<Object>());
+        MapGeometry.Restricted viaFields = MapGeometry.restricted(fieldAttributes);
+        assert viaFields != null && viaFields.walls.size() == 1 && viaFields.nomop.isEmpty();
+        assert Arrays.equals(viaFields.nogo.get(0), new long[] {-1918, -2315, 2, -393});
+        assert Arrays.equals(viaFields.walls.get(0), new long[] {3416, 2098, 3416, -1421});
+        zoneFields.put("angle", 30);
+        assert MapGeometry.restricted(fieldAttributes) == null;
         System.out.println("MapGeometryTest OK");
     }
 }
