@@ -8,9 +8,9 @@ Needs Kiosk Satellite 2026.12.18 or newer.
 
 ## What it does
 
-- **Map** on the left: the live picture of the integration's map camera (robot, charger, rooms, walls, path). Tap a room on the map to select it (long press cleans only that room). The round button in the corner turns the map by 90 degrees, as the Dreame app's map rotation does.
+- **Map** while the vacuum works: the live picture of the integration's map camera (robot, charger, rooms, walls, path) on the left. It is for watching only, you cannot touch it. When the vacuum is idle the card shows the room list instead; the map comes back as a big picture in the **Map and zones** view (see below).
 - **Controls** on the right: one Start / Pause / Resume button, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume, cleaning times (x1, x2, x3).
-- **Floors and rooms**: switch the saved map, tap rooms to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. The button reads **Start all rooms** or **Start N selected**; a small **Clear** button next to the room hint drops the selection. The selection is kept by the plugin itself: no Home Assistant helper is needed. The card shows the Dreame camera picture and lays the room selection over it, as the Home Assistant map cards do. The floor switch sits in its top-left corner. The map shows while the vacuum works; when idle the room list takes its place and a Map button brings the map back for selecting on it. The Map and zones button opens a full-screen map view (see below). While it cleans, only Pause and Dock (Stop) react; room and floor selection and the settings are hidden. Map height only shows while the vacuum cleans, so set it during a cleaning.
+- **Floors and rooms**: the floor chips switch the saved map. Tap rooms in the list (or on the picture in the **Map and zones** view) to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. The button reads **Start all rooms** or **Start N selected**; a small **Clear** button next to the room hint drops the selection. The selection is kept by the plugin itself: no Home Assistant helper is needed. While the vacuum cleans, only Pause and Dock (Stop) react; room and floor selection and the settings are hidden. Map height only shows while the vacuum cleans, so set it during a cleaning.
 - **Popup** (tap the header, no map): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
 
 Not included: zone and spot cleaning and no-go zones (they need map coordinates). Use the Dreame Vacuum Map Card for those.
@@ -22,16 +22,16 @@ Not included: zone and spot cleaning and no-go zones (they need map coordinates)
 | Vacuum | `vacuum.l10s_pro` | The vacuum entity |
 | Label | entity name | Optional title |
 | Entity prefix | `l10s_pro` | Object id used to find `select.<prefix>_cleaning_mode`, `switch.<prefix>_carpet_boost`, `camera.<prefix>_map`, ... |
-| Show map / Map height | on / 300 | Map block |
+| Show map / Map height | on / 300 | The map shown while the vacuum cleans |
 
-## Selecting rooms on the map
+## Selecting rooms on the map (full-screen view)
 
-The plugin works out where each room sits in the map picture from the map camera's calibration points and room boxes.
+In the **Map and zones** view the plugin works out where each room sits in the map picture from the map camera's calibration points and room boxes.
 It downloads the picture once per map, finds the floor pixels and gives each to a room whose box holds it, preferring the room whose colour, sampled around its label, is closest and, for rooms drawn alike, the one whose box it sits most centrally in, so the touch areas follow the rooms' real shapes. If the picture cannot be
 decoded, the rooms' boxes are used instead.
 It uses the Home Assistant address Kiosk Satellite is already set up with. The plugin's **Home Assistant URL** setting only
 overrides it, for example with an address that reaches the picture faster. If the picture cannot be read, the card says why
-on the map and the room buttons keep working.
+in the view and the room list keeps working.
 Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the smaller one on top.
 
 ## Installation
