@@ -46,6 +46,7 @@ final class ZoneViewFactory implements PluginViewFactory {
     private String cleanMode = "", suction = "", water = "";
 
     private final boolean restrictedOnly;   // the second view: only places no-go and no-mop zones
+    private volatile long picRev = -1;   // the plugin's rev when the picture was last asked for
     private int tool;                // restricted view: 0 no-go, 1 no-mop, 2 wall, 3 remove
     private boolean confirmAll;      // the first tap on "Delete all" only asks
     private String lastMessage;      // what the plugin answered to the last add or remove, shown under the map
@@ -293,8 +294,6 @@ final class ZoneViewFactory implements PluginViewFactory {
             // the buttons stay hidden
         }
     }
-
-    private long picRev = -1;
 
     private void loadPicture() {
         if (loading) return;
