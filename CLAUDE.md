@@ -64,4 +64,4 @@ Beta 0.14.6: "Map and zones" and "No-go zones" are two equal buttons (same style
 
 Beta 0.14.7: card map picture address gets '&v=<rev>' (data.dreame.rev grows when walls/zones change and at most every 15 s on camera events) so Kiosk Satellite does not show a cached picture after a zone was removed in the Dreame app.
 
-Beta 0.14.8 (0.14.9 fixes its build): after a zone change the picture is refetched 4 s and 12 s later (HA draws the image after the data changes); the view reloads the picture whenever the rev changes; after a successful add/remove the plugin shows the new set at once; selected-item highlight is thinner in the no-go view.
+Beta 0.14.8 (0.14.10 fixes its build): after a zone change the picture is refetched 4 s and 12 s later (HA draws the image after the data changes); the view reloads the picture whenever the rev changes; after a successful add/remove the plugin shows the new set at once; selected-item highlight is thinner in the no-go view.

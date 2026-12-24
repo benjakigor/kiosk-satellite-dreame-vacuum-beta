@@ -254,7 +254,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         if (!shown) return;
         refresh();
         long now = System.currentTimeMillis();
-        if (now - pictureAt > 8000 || plugin.rev() != picRev) loadPicture();
+        if (now - pictureAt > 8000 || this.plugin.rev() != picRev) loadPicture();
     });
 
     private static String nice(String value) {
