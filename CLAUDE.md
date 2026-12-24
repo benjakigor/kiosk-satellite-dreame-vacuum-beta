@@ -57,3 +57,5 @@ Beta 0.14.2: walls/zones come from a render_template subscription (host.haSubscr
 Beta 0.14.3: the camera's walls and zones are objects of the Dreame integration (as_dict gives {x0,y0,x1,y1} for a wall, {x0..y3, angle} for a zone; tojson cannot write them, printed they read [[...]]). MapGeometry.numbers accepts lists and these field maps; the template prints them plainly.
 
 Beta 0.14.4: no-go view draws existing walls/zones only when picked while the camera picture is shown (the picture draws them already).
+
+Beta 0.14.5: the popup (header tap) no longer has a map, only consumables, settings and totals; the popup_map setting and its drawing code are gone.

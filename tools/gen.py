@@ -260,7 +260,6 @@ main["children"][rooms_idx]["direction"] = "column"   # rooms one under another
 # layout: map on the left, controls and cleaning settings on the right
 _ch = main["children"]
 import copy
-_popup_map = copy.deepcopy(_ch[2])
 _map, _ctl = _ch[2], _ch[3]
 _set = _ch[4:8]
 _btns = _ctl["children"]
@@ -350,92 +349,10 @@ def switch_row(icon, label_expr, suffix):
         ],
     }
 
-_big = json.loads(json.dumps(_popup_map).replace("(config.map_height ?? 380)", "(config.map_height ?? 380) * 1.1").replace('"=config.map_height ?? 380"', '"=(config.map_height ?? 380) * 1.1"'))
-_big["visible"] = "=config.show_map != false"
-def _fill(n):
-    if isinstance(n, dict):
-        if n.get("type") in ("image", "vector") and n.get("fit") == "contain":
-            n["fit"] = "fill"
-        for v in n.values(): _fill(v)
-    elif isinstance(n, list):
-        for v in n: _fill(v)
-_fill(_big)
-# in the popup the rooms are drawn by the plugin alone (no camera picture), so what you see is what you touch
-_big = json.loads(json.dumps(_big)
-    .replace("config.debug == true || config.show_picture == false", "true")
-    .replace("config.show_picture != false || data.dreame.map == null", "data.dreame.map == null"))
-# crop to the rooms: the plugin publishes the rooms moved to the corner of their box (prects, pcenters, bw, bh)
-_bigtxt = json.dumps(_big).replace("data.dreame.map.rects", "data.dreame.map.prects").replace("data.dreame.map.centers", "data.dreame.map.pcenters")
-_bigtxt = re.sub(r"data\.dreame\.map\.w\b", "data.dreame.map.bw", _bigtxt)
-_bigtxt = re.sub(r"data\.dreame\.map\.h\b", "data.dreame.map.bh", _bigtxt)
-_big = json.loads(_bigtxt)
-# the popup drawing gets its own size (setting popup_map, default 560) and sits in the middle
-_ptxt = json.dumps(_big).replace("(config.map_height ?? 380) * 1.1", "(config.popup_map ?? 400)")
-_big = json.loads(_ptxt)
-def _size(n):
-    if isinstance(n, dict):
-        if n.get("type") == "vector":
-            n["position"] = {"left": 0, "top": 0, "right": 0, "bottom": 0}
-            n.pop("width", None); n.pop("height", None)
-            n["fit"] = "contain"
-        if n.get("type") == "image":
-            n["position"] = {"left": 0, "top": 0, "right": 0, "bottom": 0}
-            n.pop("width", None); n.pop("height", None)
-            n["fit"] = "contain"
-        if n.get("type") == "stack" and n.get("height"):
-            n["width"] = "=(config.popup_map ?? 400) * (data.dreame.map.bw ?? 1) / (data.dreame.map.bh ?? 1)"
-        for v in n.values(): _size(v)
-    elif isinstance(n, list):
-        for v in n: _size(v)
-_size(_big)
-# the drawing is scaled by the card's own arithmetic, not by view_box, so size = setting
-def _markers(n):
-    if isinstance(n, dict):
-        if n.get("type") == "vector":
-            sh = lambda k: f"=(data.dreame.{k}.x - (data.dreame.map.bx ?? 0))"
-            sv = lambda k: f"=(data.dreame.{k}.y - (data.dreame.map.by ?? 0))"
-            on = lambda k: f"=data.dreame.{k} != null && data.dreame.map.vacuum == entity.id"
-            n["ops"] += [
-                {"type": "icon", "cx": sh("charger"), "cy": sv("charger"), "size": "=data.dreame.map.fs * 2.2",
-                 "icon": "mdi:home-lightning-bolt", "fill": "amber", "visible": on("charger")},
-                {"type": "circle", "cx": sh("robot"), "cy": sv("robot"), "r": "=data.dreame.map.fs * 1.5",
-                 "fill": "white", "visible": on("robot")},
-                {"type": "icon", "cx": sh("robot"), "cy": sv("robot"), "size": "=data.dreame.map.fs * 2.4",
-                 "icon": "mdi:robot-vacuum", "fill": "skin.primary", "visible": on("robot")},
-            ]
-            return
-        for v in n.values(): _markers(v)
-    elif isinstance(n, list):
-        for v in n: _markers(v)
-_markers(_big)
-_K = "((config.popup_map ?? 400) / (data.dreame.map.bh ?? 1))"
-def _sc(v):
-    if isinstance(v, str) and v.startswith("="):
-        return "=(" + v[1:] + ") * " + _K
-    return "=" + str(v) + " * " + _K
-def _scale_ops(ops):
-    for op in ops:
-        if op.get("type") == "repeat":
-            _scale_ops(op["ops"]); continue
-        for k in ("x", "y", "w", "h", "cx", "cy", "r", "size"):
-            if k in op: op[k] = _sc(op[k])
-def _scale(n):
-    if isinstance(n, dict):
-        if n.get("type") == "vector":
-            n.pop("view_box", None)
-            _scale_ops(n["ops"])
-            return
-        for v in n.values(): _scale(v)
-    elif isinstance(n, list):
-        for v in n: _scale(v)
-_scale(_big)
-_big["child"] = {"type": "row", "justify": "center", "children": [_big["child"]]}
 popup = {
     "type": "column", "gap": 14,
     "let": dict(main["let"]),
     "children": [
-        {"type": "text", "text": "Map · tap rooms to select", "weight": "semibold"},
-        _big,
         {"type": "text", "text": "Consumables · long press to reset", "weight": "semibold"},
         consumable("mdi:brush", "Main brush", "main_brush", "reset_main_brush"),
         consumable("mdi:broom", "Side brush", "side_brush", "reset_side_brush"),
@@ -470,7 +387,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.14.4", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "0.14.5", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",
@@ -501,7 +418,6 @@ manifest = {
              "placeholder": "Object id of the vacuum, e.g. l10s_pro"},
             {"key": "show_map", "type": "switch", "name": "Show map", "default": True},
             {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
-            {"key": "popup_map", "type": "number", "name": "Big map height (popup)", "min": 200, "max": 900, "step": 20, "default": 400},
             {"key": "show_picture", "type": "switch", "name": "Show camera picture", "default": True},
             {"key": "debug", "type": "switch", "name": "Debug: colour every room", "default": False},
             {"key": "map_height", "type": "number", "name": "Map height (set while cleaning)", "min": 120, "max": 900, "step": 20, "default": 400},
