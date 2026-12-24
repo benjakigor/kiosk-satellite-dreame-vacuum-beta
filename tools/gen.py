@@ -206,16 +206,6 @@ main = {
         {"type": "row", "gap": 8, "align": "center", "children": [
             {"type": "text", "color": "skin.muted", "size": "=size.state", "flex": 1, "align": "center",
              "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select'"},
-            {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum-beta/zones"},
-             "child": {"type": "row", "gap": 6, "align": "center", "children": [
-                 {"type": "icon", "icon": "mdi:map", "size": 18},
-                 {"type": "text", "text": "Map and zones", "size": "=size.state"}]}},
-            {"type": "box", "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'", "padding": [6, 12], "radius": 12, "fill": "skin.box",
-             "tap": {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum-beta/restricted"},
-             "child": {"type": "row", "gap": 6, "align": "center", "children": [
-                 {"type": "icon", "icon": "mdi:map-marker-off", "size": 18},
-                 {"type": "text", "text": "No-go zones", "size": "=size.state"}]}},
             {"type": "box", "visible": "=selon && nsel > 0 && !showmap", "padding": [6, 12], "radius": 12, "fill": "skin.box",
              "tap": plugin_cmd("clear"),
              "child": {"type": "row", "gap": 6, "align": "center", "children": [
@@ -313,7 +303,13 @@ _rest = _ch[8:]
 for _c in _rest:
     if _c.get("type") == "repeat" and _c.get("direction") == "column":
         _c["visible"] = "=!showmap"
-_left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_map, _floors_list] + _rest}
+# the two full-screen views sit above the floors and share the left side evenly, like Start, Dock and Locate on the right
+_idle = "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'"
+_nav = {"type": "row", "gap": 8, "visible": _idle, "children": [
+    btn("mdi:map", "Map and zones", {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum-beta/zones"}),
+    btn("mdi:map-marker-off", "No-go zones", {"action": "navigate", "navigation_path": "ks://view/dreame-vacuum-beta/restricted"}),
+]}
+_left = {"type": "column", "flex": 1, "gap": 12, "align": "stretch", "children": [_nav, _map, _floors_list] + _rest}
 _split = {"type": "row", "gap": 12, "align": "start", "children": [_left, _right]}
 main["children"] = _ch[:2] + [_split]
 dump("assets/cards/vacuum.json", main)
@@ -387,7 +383,7 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.14.5", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "0.14.6", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",

@@ -119,6 +119,81 @@
           "align": "stretch",
           "children": [
             {
+              "type": "row",
+              "gap": 8,
+              "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'",
+              "children": [
+                {
+                  "type": "box",
+                  "flex": 1,
+                  "padding": [
+                    10,
+                    6
+                  ],
+                  "radius": 14,
+                  "fill": "skin.box",
+                  "animate": 200,
+                  "tap": {
+                    "action": "navigate",
+                    "navigation_path": "ks://view/dreame-vacuum-beta/zones"
+                  },
+                  "child": {
+                    "type": "column",
+                    "gap": 4,
+                    "align": "center",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "icon": "mdi:map",
+                        "size": 26,
+                        "color": "skin.text"
+                      },
+                      {
+                        "type": "text",
+                        "text": "Map and zones",
+                        "size": "=size.state",
+                        "align": "center"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "type": "box",
+                  "flex": 1,
+                  "padding": [
+                    10,
+                    6
+                  ],
+                  "radius": 14,
+                  "fill": "skin.box",
+                  "animate": 200,
+                  "tap": {
+                    "action": "navigate",
+                    "navigation_path": "ks://view/dreame-vacuum-beta/restricted"
+                  },
+                  "child": {
+                    "type": "column",
+                    "gap": 4,
+                    "align": "center",
+                    "children": [
+                      {
+                        "type": "icon",
+                        "icon": "mdi:map-marker-off",
+                        "size": 26,
+                        "color": "skin.text"
+                      },
+                      {
+                        "type": "text",
+                        "text": "No-go zones",
+                        "size": "=size.state",
+                        "align": "center"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "type": "box",
               "radius": 14,
               "clip": true,
@@ -436,68 +511,6 @@
                   "flex": 1,
                   "align": "center",
                   "text": "=showmap ? 'Cleaning progress' : 'Rooms · tap to select'"
-                },
-                {
-                  "type": "box",
-                  "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'",
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "radius": 12,
-                  "fill": "skin.box",
-                  "tap": {
-                    "action": "navigate",
-                    "navigation_path": "ks://view/dreame-vacuum-beta/zones"
-                  },
-                  "child": {
-                    "type": "row",
-                    "gap": 6,
-                    "align": "center",
-                    "children": [
-                      {
-                        "type": "icon",
-                        "icon": "mdi:map",
-                        "size": 18
-                      },
-                      {
-                        "type": "text",
-                        "text": "Map and zones",
-                        "size": "=size.state"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "type": "box",
-                  "visible": "=selon && st != 'cleaning' && st != 'paused' && st != 'returning'",
-                  "padding": [
-                    6,
-                    12
-                  ],
-                  "radius": 12,
-                  "fill": "skin.box",
-                  "tap": {
-                    "action": "navigate",
-                    "navigation_path": "ks://view/dreame-vacuum-beta/restricted"
-                  },
-                  "child": {
-                    "type": "row",
-                    "gap": 6,
-                    "align": "center",
-                    "children": [
-                      {
-                        "type": "icon",
-                        "icon": "mdi:map-marker-off",
-                        "size": 18
-                      },
-                      {
-                        "type": "text",
-                        "text": "No-go zones",
-                        "size": "=size.state"
-                      }
-                    ]
-                  }
                 },
                 {
                   "type": "box",
