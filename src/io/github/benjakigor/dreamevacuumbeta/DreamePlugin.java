@@ -54,6 +54,8 @@ public final class DreamePlugin implements KioskPlugin {
     private String haUrl = "";
     private String camera;          // camera.<name>_map, watched for the room places
     private String signature;       // what the published map data was made from
+    private long rev;                // grows when the map picture may have changed: the card adds it to the picture address so a cached copy is not shown
+    private long revAt;
     private String picture;         // the map picture's path with its short-lived token, kept in memory only
     private Map<String, Object> mapData;
     private String hint;            // why the map cannot be touched yet, shown on the card
@@ -140,6 +142,7 @@ public final class DreamePlugin implements KioskPlugin {
         synchronized (this) {
             changed = restricted == null || !restricted.signature().equals(now.signature());
             restricted = now;
+            if (changed) { rev++; revAt = System.currentTimeMillis(); }
         }
         if (changed) publish();
     }
@@ -160,6 +163,7 @@ public final class DreamePlugin implements KioskPlugin {
         Map<?, ?> attrs = (Map<?, ?>) attributes;
         Object path = attrs.get("entity_picture");
         String sig = MapGeometry.signature(attrs);
+        boolean moved0 = false;
         Map<String, Object> nowRobot = null, nowCharger = null;
         try {
             nowRobot = MapGeometry.marker(attrs, "vacuum_position");
@@ -172,10 +176,14 @@ public final class DreamePlugin implements KioskPlugin {
                 + " -> " + (nowRobot == null ? "no place" : nowRobot.get("x") + "," + nowRobot.get("y"));
         if (note.length() > 90) note = note.substring(0, 90);
         synchronized (this) {
-            if (path instanceof String) picture = (String) path;
+            if (path instanceof String) {
+                long t = System.currentTimeMillis();
+                if (!path.equals(picture) || t - revAt > 15000) { rev++; revAt = t; moved0 = true; }
+                picture = (String) path;
+            }
             boolean moved = !note.equals(markerNote);
             markerNote = note;
-            moved = moved || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
+            moved = moved || moved0 || !java.util.Objects.equals(robot, nowRobot) || !java.util.Objects.equals(charger, nowCharger);
             robot = nowRobot;
             charger = nowCharger;
             try { calib = MapGeometry.calibration(attrs); } catch (Throwable ignored) { calib = null; }
@@ -588,6 +596,7 @@ public final class DreamePlugin implements KioskPlugin {
             data.put("sel", new ArrayList<Object>(selected));
             data.put("repeats", repeats);
             data.put("showmap", showMap);
+            data.put("rev", rev);
             if (markerNote != null) data.put("mk", markerNote);
             if (robot != null) data.put("robot", robot);
             if (charger != null) data.put("charger", charger);

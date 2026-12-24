@@ -3,7 +3,7 @@
   "apiVersion": 1,
   "id": "dreame-vacuum-beta",
   "name": "Dreame Vacuum Card Beta",
-  "version": "0.14.6",
+  "version": "0.14.7",
   "icon": "icon.png",
   "minAndroidSdk": 24,
   "minAppVersion": "2026.12.29",

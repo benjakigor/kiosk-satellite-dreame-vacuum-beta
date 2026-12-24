@@ -61,3 +61,5 @@ Beta 0.14.4: no-go view draws existing walls/zones only when picked while the ca
 Beta 0.14.5: the popup (header tap) no longer has a map, only consumables, settings and totals; the popup_map setting and its drawing code are gone.
 
 Beta 0.14.6: "Map and zones" and "No-go zones" are two equal buttons (same style as Start/Dock/Locate) in a row above the floor chips on the card's left side; hidden while cleaning.
+
+Beta 0.14.7: card map picture address gets '&v=<rev>' (data.dreame.rev grows when walls/zones change and at most every 15 s on camera events) so Kiosk Satellite does not show a cached picture after a zone was removed in the Dreame app.

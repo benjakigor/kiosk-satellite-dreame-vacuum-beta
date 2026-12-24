@@ -215,7 +215,7 @@
                         },
                         "width": "=(config.map_height ?? 380) * (data.dreame.map.w ?? 1) / (data.dreame.map.h ?? 1)",
                         "height": "=config.map_height ?? 380",
-                        "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture')",
+                        "src": "=attr('camera.' + (config.prefix ?? 'l10s_pro') + '_map', 'entity_picture') + '&v=' + (data.dreame.rev ?? 0)",
                         "fit": "contain",
                         "visible": "=config.show_picture != false || data.dreame.map == null"
                       },
