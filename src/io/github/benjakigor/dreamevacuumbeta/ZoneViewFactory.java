@@ -253,7 +253,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         if (!shown) return;
         refresh();
         long now = System.currentTimeMillis();
-        if (now - pictureAt > 8000) loadPicture();
+        if (now - pictureAt > 8000 || plugin.rev() != picRev) loadPicture();
     });
 
     private static String nice(String value) {
@@ -294,9 +294,12 @@ final class ZoneViewFactory implements PluginViewFactory {
         }
     }
 
+    private long picRev = -1;
+
     private void loadPicture() {
         if (loading) return;
         loading = true;
+        picRev = plugin.rev();
         pictureAt = System.currentTimeMillis();
         run(() -> {
             Bitmap bitmap = null;
@@ -568,7 +571,7 @@ final class ZoneViewFactory implements PluginViewFactory {
                     boolean picked = pickMode && selKind == kind && selIndex == i;
                     if (bitmap != null && !picked) continue;   // the picture already shows them: drawing them again looks like a second copy
                     paint.setStyle(Paint.Style.STROKE);
-                    paint.setStrokeWidth((picked ? 6 : 3) * density);
+                    paint.setStrokeWidth((picked ? 4 : 3) * density);
                     paint.setColor(picked ? 0xFFFFFFFF : color);
                     if (kind == 2) {
                         float[] a = screen(list.get(i)[0], list.get(i)[1]), b = screen(list.get(i)[2], list.get(i)[3]);
@@ -582,10 +585,10 @@ final class ZoneViewFactory implements PluginViewFactory {
                         Path path = outline(list.get(i));
                         if (path == null) continue;
                         paint.setStyle(Paint.Style.FILL);
-                        paint.setColor(withAlpha(color, picked ? 110 : 40));
+                        paint.setColor(withAlpha(color, picked ? 60 : 40));
                         canvas.drawPath(path, paint);
                         paint.setStyle(Paint.Style.STROKE);
-                        paint.setStrokeWidth((picked ? 5 : 2) * density);
+                        paint.setStrokeWidth((picked ? 3 : 2) * density);
                         paint.setColor(picked ? 0xFFFFFFFF : color);
                         canvas.drawPath(path, paint);
                     }

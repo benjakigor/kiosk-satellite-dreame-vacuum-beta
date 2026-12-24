@@ -63,3 +63,5 @@ Beta 0.14.5: the popup (header tap) no longer has a map, only consumables, setti
 Beta 0.14.6: "Map and zones" and "No-go zones" are two equal buttons (same style as Start/Dock/Locate) in a row above the floor chips on the card's left side; hidden while cleaning.
 
 Beta 0.14.7: card map picture address gets '&v=<rev>' (data.dreame.rev grows when walls/zones change and at most every 15 s on camera events) so Kiosk Satellite does not show a cached picture after a zone was removed in the Dreame app.
+
+Beta 0.14.8: after a zone change the picture is refetched 4 s and 12 s later (HA draws the image after the data changes); the view reloads the picture whenever the rev changes; after a successful add/remove the plugin shows the new set at once; selected-item highlight is thinner in the no-go view.

@@ -144,8 +144,26 @@ public final class DreamePlugin implements KioskPlugin {
             restricted = now;
             if (changed) { rev++; revAt = System.currentTimeMillis(); }
         }
-        if (changed) publish();
+        if (changed) {
+            publish();
+            // the camera's picture is drawn a moment after its data changes: fetch it again twice
+            Thread later = new Thread(() -> {
+                try {
+                    for (int wait : new int[] {4000, 8000}) {
+                        Thread.sleep(wait);
+                        synchronized (this) { rev++; revAt = System.currentTimeMillis(); }
+                        publish();
+                    }
+                } catch (Throwable ignored) {
+                    // stopping
+                }
+            });
+            later.setDaemon(true);
+            later.start();
+        }
     }
+
+    synchronized long rev() { return rev; }
 
     private void handleEvent(String event, Map<String, Object> payload) {
         if ("ks.ha.subscription.restricted".equals(event)) {
@@ -984,7 +1002,13 @@ public final class DreamePlugin implements KioskPlugin {
         message.put("service_data", data);
         message.put("target", Collections.singletonMap("entity_id", entity));
         say(report, "Sending to the vacuum…", false);
-        host.haCall(message, (ok, result, error) -> say(report, ok ? done : "Home Assistant refused: " + error, !ok));
+        host.haCall(message, (ok, result, error) -> {
+            if (ok) {
+                synchronized (this) { restricted = set; rev++; revAt = System.currentTimeMillis(); }   // show the new set at once
+                publish();
+            }
+            say(report, ok ? done : "Home Assistant refused: " + error, !ok);
+        });
     }
 
     private static List<Object> longs(long[] values) {
