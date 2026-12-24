@@ -253,9 +253,12 @@ final class ZoneViewFactory implements PluginViewFactory {
     private final Runnable changed = () -> main.post(() -> {
         if (!shown) return;
         refresh();
-        long now = System.currentTimeMillis();
-        if (now - pictureAt > 8000 || this.plugin.rev() != picRev) loadPicture();
+        reloadPictureIfOld();
     });
+
+    private void reloadPictureIfOld() {
+        if (System.currentTimeMillis() - pictureAt > 8000 || plugin.rev() != picRev) loadPicture();
+    }
 
     private static String nice(String value) {
         if (value == null || value.isEmpty()) return "?";
