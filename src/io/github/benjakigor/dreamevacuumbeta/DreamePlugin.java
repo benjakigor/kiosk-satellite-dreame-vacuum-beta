@@ -78,6 +78,7 @@ public final class DreamePlugin implements KioskPlugin {
         vacuum = text(settings, "vacuum");
         haUrl = text(settings, "haUrl");
         while (haUrl.endsWith("/")) haUrl = haUrl.substring(0, haUrl.length() - 1);
+        configureAnnounce(settings);
         String wanted = ENTITY.matcher(vacuum).matches() ? "camera." + vacuum.substring("vacuum.".length()) + "_map" : null;
         if (wanted == null ? camera == null : wanted.equals(camera)) return;
         try {
@@ -91,6 +92,115 @@ public final class DreamePlugin implements KioskPlugin {
             host.status("Could not follow the map: " + error.getMessage(), true);
         }
         publish();
+    }
+
+    // ---- spoken announcements (the voice.speak capability) -----------------------------------------------------
+
+    private boolean announceOn;
+    private String sayDone = "", sayError = "", sayAssistant = "1";
+    private int quietFrom = 22, quietTo = 7;
+    private String announceFor;                    // the vacuum the announce subscription follows, null when none
+    private String lastVacState;                   // null until the first report, which never speaks
+    private String lastError = "";
+    private boolean working, pendingDone;
+
+    private static String setting(Map<String, Object> settings, String key, String fallback) {
+        Object value = settings == null ? null : settings.get(key);
+        return value instanceof String ? ((String) value).trim() : fallback;
+    }
+
+    private static int hour(Map<String, Object> settings, String key, int fallback) {
+        Object value = settings == null ? null : settings.get(key);
+        return value instanceof Number ? ((Number) value).intValue() : fallback;
+    }
+
+    private void configureAnnounce(Map<String, Object> settings) {
+        announceOn = settings != null && Boolean.TRUE.equals(settings.get("announce"));
+        sayDone = setting(settings, "say_done", "Cleaning finished.");
+        sayError = setting(settings, "say_error", "The vacuum needs help: {error}.");
+        sayAssistant = setting(settings, "assistant", "Assistant 1").endsWith("2") ? "2" : "1";
+        quietFrom = hour(settings, "quiet_from", 22);
+        quietTo = hour(settings, "quiet_to", 7);
+        String wanted = announceOn && ENTITY.matcher(vacuum).matches() ? vacuum : null;
+        if (wanted == null ? announceFor == null : wanted.equals(announceFor)) return;
+        try { host.haUnsubscribe("announce"); } catch (Throwable ignored) { /* none yet */ }
+        announceFor = wanted;
+        lastVacState = null;
+        lastError = "";
+        working = false;
+        pendingDone = false;
+        if (wanted == null) return;
+        String object = wanted.substring("vacuum.".length());
+        Map<String, Object> message = new HashMap<>();
+        message.put("type", "render_template");
+        message.put("template", "{{ states('" + wanted + "') }}|{{ states('sensor." + object + "_error') }}|{{ states('sensor."
+                + object + "_task_status') }}");
+        try {
+            host.haSubscribe("announce", message, (ok, data, error) -> {
+                if (!ok) host.status("Could not follow the vacuum for announcements: " + error, true);
+            });
+        } catch (Throwable error) {
+            host.status("Announcements need a newer Kiosk Satellite: " + error, true);
+        }
+    }
+
+    private void takeAnnounce(Map<String, Object> payload) {
+        if (payload == null || !"event".equals(payload.get("type"))) return;
+        Object event = payload.get("event");
+        Object result = event instanceof Map ? ((Map<?, ?>) event).get("result") : null;
+        if (!(result instanceof String)) return;
+        String[] part = ((String) result).split("\\|", -1);
+        if (part.length < 3) return;
+        String state = part[0], error = part[1], task = part[2];
+        String say = null, sayErr = null;
+        synchronized (this) {
+            if (!announceOn) return;
+            boolean first = lastVacState == null;
+            lastVacState = state;
+            if ("cleaning".equals(state) || "returning".equals(state) || "paused".equals(state)) {
+                working = true;
+                pendingDone = false;
+            } else if (working && "docked".equals(state)) {
+                working = false;
+                pendingDone = true;
+            } else if (working) {
+                working = false;
+            }
+            if (pendingDone && "docked".equals(state) && "completed".equals(task)) {
+                pendingDone = false;
+                if (!first) say = sayDone;
+            }
+            boolean bad = !error.isEmpty() && !"no_error".equals(error) && !"unknown".equals(error) && !"unavailable".equals(error);
+            if (!bad) {
+                lastError = "";
+            } else if (!error.equals(lastError)) {
+                lastError = error;
+                if (!first) sayErr = sayError.replace("{error}", error.replace('_', ' '));
+            }
+        }
+        speak(say);
+        speak(sayErr);
+    }
+
+    private boolean quietNow() {
+        if (quietFrom == quietTo) return false;
+        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        return quietFrom < quietTo ? h >= quietFrom && h < quietTo : h >= quietFrom || h < quietTo;
+    }
+
+    /** Says a short message in the assistant's voice. Refusals (busy, alarm, call) are not worth a retry. */
+    private void speak(String text) {
+        if (text == null || text.isEmpty() || quietNow()) return;
+        Map<String, Object> args = new HashMap<>();
+        args.put("text", text.length() > 500 ? text.substring(0, 500) : text);
+        args.put("assistant", sayAssistant);
+        try {
+            host.executeCommand("speak", args, (ok, data, error) -> {
+                if (!ok) host.status("Announcement not spoken: " + error, false);
+            });
+        } catch (Throwable error) {
+            host.status("Announcements need Kiosk Satellite 2026.12.41 or newer", true);
+        }
     }
 
     /**
@@ -168,6 +278,10 @@ public final class DreamePlugin implements KioskPlugin {
     private void handleEvent(String event, Map<String, Object> payload) {
         if ("ks.ha.subscription.restricted".equals(event)) {
             takeRestricted(payload);
+            return;
+        }
+        if ("ks.ha.subscription.announce".equals(event)) {
+            takeAnnounce(payload);
             return;
         }
         String watched;

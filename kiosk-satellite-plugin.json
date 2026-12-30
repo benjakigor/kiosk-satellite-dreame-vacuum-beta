@@ -3,10 +3,10 @@
   "apiVersion": 1,
   "id": "dreame-vacuum-beta",
   "name": "Dreame Vacuum Card Beta",
-  "version": "0.14.11",
+  "version": "0.15.0",
   "icon": "icon.png",
   "minAndroidSdk": 24,
-  "minAppVersion": "2026.12.29",
+  "minAppVersion": "2026.12.41",
   "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
   "author": "benjakigor",
   "license": "Apache-2.0",
@@ -15,7 +15,8 @@
     "dashboard.card",
     "host.read",
     "ha",
-    "view"
+    "view",
+    "voice.speak"
   ],
   "views": [
     {
@@ -50,6 +51,62 @@
       "title": "Home Assistant URL",
       "default": "",
       "description": "Optional. Leave empty to use the Home Assistant address Kiosk Satellite already has. Used to download the map camera's picture when the map changes, to find the rooms' shapes for touching. Nothing else is fetched."
+    },
+    {
+      "key": "announce",
+      "type": "boolean",
+      "title": "Speak announcements",
+      "default": false,
+      "group": "Announcements",
+      "description": "The assistant says a short message when cleaning finishes and when the vacuum reports an error. Needs the Voice Satellite to be on; nothing is said while it is busy, an alarm rings or during a call."
+    },
+    {
+      "key": "say_done",
+      "type": "string",
+      "title": "Message when cleaning finishes",
+      "default": "Cleaning finished.",
+      "group": "Announcements",
+      "description": "Spoken in the voice and language of the assistant. Leave empty to say nothing."
+    },
+    {
+      "key": "say_error",
+      "type": "string",
+      "title": "Message on an error",
+      "default": "The vacuum needs help: {error}.",
+      "group": "Announcements",
+      "description": "{error} becomes the vacuum's error, such as stuck. Leave empty to say nothing."
+    },
+    {
+      "key": "assistant",
+      "type": "select",
+      "title": "Assistant",
+      "default": "Assistant 1",
+      "options": [
+        "Assistant 1",
+        "Assistant 2"
+      ],
+      "group": "Announcements"
+    },
+    {
+      "key": "quiet_from",
+      "type": "number",
+      "title": "Quiet from (hour)",
+      "default": 22,
+      "min": 0,
+      "max": 23,
+      "step": 1,
+      "group": "Announcements",
+      "description": "No announcements from this hour until the one below. Equal hours turn quiet time off."
+    },
+    {
+      "key": "quiet_to",
+      "type": "number",
+      "title": "Quiet until (hour)",
+      "default": 7,
+      "min": 0,
+      "max": 23,
+      "step": 1,
+      "group": "Announcements"
     }
   ],
   "commands": [
@@ -140,6 +197,12 @@
             "type": "switch",
             "name": "Show camera picture",
             "default": true
+          },
+          {
+            "key": "sort_rooms",
+            "type": "switch",
+            "name": "Sort rooms A to Z",
+            "default": false
           },
           {
             "key": "debug",

@@ -104,13 +104,17 @@ main = {
         "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
         "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused'",
         "mp": "=entity.attributes.selected_map",
-        "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+        "rooms0": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+        "rooms": "=config.sort_rooms == true ? (sort(rooms0, r => r.name) ?? rooms0) : rooms0",
         "floors": "=attr(" + eid("select", "selected_map") + ", 'options') ?? []",
         "here": "=find(rooms, r => r.id == entity.attributes.current_segment)",
         "mode": "=state(" + eid("select", "cleaning_mode") + ")",
         "selon": "=true",
         "sel": "=data.dreame.sel ?? []",
         "nsel": "=len(filter(rooms, r => contains(sel, " + key("r") + ")))",
+        "lch": "=hours_since(state(" + eid("sensor", "cleaning_history") + "))",
+        "lcd": "=days_since(state(" + eid("sensor", "cleaning_history") + "))",
+        "lc": "=lch == null ? '' : (lch < 1 ? 'just now' : (lch < 48 ? lch + ' h ago' : lcd + ' d ago'))",
     },
     "children": [
         {   # header: opens the popup
@@ -121,7 +125,7 @@ main = {
                 {"type": "column", "flex": 1, "align": "start", "gap": 2, "children": [
                     {"type": "text", "text": "=config.label ?? entity.name", "weight": "semibold", "size": "=size.name"},
                     {"type": "text", "color": "skin.muted", "size": "=size.state", "max_lines": 2,
-                     "text": "=(" + STATUS[1:] + ") + (st == 'cleaning' && here != null ? ' · ' + here.name : '') + (st == 'cleaning' ? ' · ' + fixed(entity.attributes.cleaned_area ?? 0, 0) + ' m² · ' + fixed(entity.attributes.cleaning_time ?? 0, 0) + ' min' : '')"},
+                     "text": "=(" + STATUS[1:] + ") + (st == 'cleaning' && here != null ? ' · ' + here.name : '') + (st == 'cleaning' ? ' · ' + fixed(entity.attributes.cleaned_area ?? 0, 0) + ' m² · ' + fixed(entity.attributes.cleaning_time ?? 0, 0) + ' min' : '') + (!busy && st != 'paused' && lc != '' ? ' · cleaned ' + lc : '')"},
                 ]},
                 {"type": "icon", "icon": "=bat >= 95 ? 'mdi:battery' : (bat >= 70 ? 'mdi:battery-70' : (bat >= 40 ? 'mdi:battery-40' : (bat >= 15 ? 'mdi:battery-20' : 'mdi:battery-alert')))",
                  "color": "=bat < 15 ? 'red' : (bat < 30 ? 'amber' : skin.text)"},
@@ -322,7 +326,7 @@ def consumable(icon, label, key_, button_suffix):
     return {
         "type": "row", "gap": 12, "align": "center", "hold": reset,
         "let": {"v": f"=round(entity.attributes.{key_}_left ?? 0)", "h": f"=entity.attributes.{key_}_time_left ?? 0",
-                "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"},
+                "c": "=v < 50 ? mix('#ef4444', '#f59e0b', clamp(v, 0, 50) / 50) : mix('#f59e0b', '#22c55e', (clamp(v, 50, 100) - 50) / 50)"},
         "children": [
             {"type": "icon", "icon": icon, "size": 24, "color": "=c"},
             {"type": "column", "flex": 1, "gap": 4, "align": "stretch", "children": [
@@ -383,18 +387,27 @@ dump("assets/cards/vacuum-details.json", popup)
 
 manifest = {
     "schemaVersion": 1, "apiVersion": 1, "id": "dreame-vacuum-beta", "name": "Dreame Vacuum Card Beta",
-    "version": "0.14.11", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.29",
+    "version": "0.15.0", "icon": "icon.png", "minAndroidSdk": 24, "minAppVersion": "2026.12.41",
     "description": "Native dashboard card for Dreame robot vacuums (Tasshack dreame_vacuum integration), modelled on the Dreame app: live map, status, controls, cleaning mode, suction, water, rooms per floor with multi-room selection (kept by the plugin, no helpers), consumables and settings.",
     "author": "benjakigor", "license": "Apache-2.0",
     "entryClass": "io.github.benjakigor.dreamevacuumbeta.DreamePlugin",
-    "capabilities": ["dashboard.card", "host.read", "ha", "view"],
+    "capabilities": ["dashboard.card", "host.read", "ha", "view", "voice.speak"],
     "views": [{"key": "zones", "title": "Vacuum map", "icon": "mdi:map", "layout": "standard", "quickControls": True},
               {"key": "restricted", "title": "No-go zones", "icon": "mdi:map-marker-off", "layout": "standard", "quickControls": True}],
     "settings": [
         {"key": "vacuum", "type": "entity", "title": "Vacuum", "default": "vacuum.l10s_pro", "domains": ["vacuum"],
          "description": "The Dreame vacuum. Its map camera is camera.<name>_map, used to select rooms on the map."},
         {"key": "haUrl", "type": "string", "title": "Home Assistant URL", "default": "",
-         "description": "Optional. Leave empty to use the Home Assistant address Kiosk Satellite already has. Used to download the map camera's picture when the map changes, to find the rooms' shapes for touching. Nothing else is fetched."},
+         "description": "Optional. Leave empty to use the Home Assistant address Kiosk Satellite already has. Used to download the map camera's picture when the map changes, to find the rooms' shapes for touching. Nothing else is fetched."},        {"key": "announce", "type": "boolean", "title": "Speak announcements", "default": False, "group": "Announcements",
+         "description": "The assistant says a short message when cleaning finishes and when the vacuum reports an error. Needs the Voice Satellite to be on; nothing is said while it is busy, an alarm rings or during a call."},
+        {"key": "say_done", "type": "string", "title": "Message when cleaning finishes", "default": "Cleaning finished.", "group": "Announcements",
+         "description": "Spoken in the voice and language of the assistant. Leave empty to say nothing."},
+        {"key": "say_error", "type": "string", "title": "Message on an error", "default": "The vacuum needs help: {error}.", "group": "Announcements",
+         "description": "{error} becomes the vacuum's error, such as stuck. Leave empty to say nothing."},
+        {"key": "assistant", "type": "select", "title": "Assistant", "default": "Assistant 1", "options": ["Assistant 1", "Assistant 2"], "group": "Announcements"},
+        {"key": "quiet_from", "type": "number", "title": "Quiet from (hour)", "default": 22, "min": 0, "max": 23, "step": 1, "group": "Announcements",
+         "description": "No announcements from this hour until the one below. Equal hours turn quiet time off."},
+        {"key": "quiet_to", "type": "number", "title": "Quiet until (hour)", "default": 7, "min": 0, "max": 23, "step": 1, "group": "Announcements"},
     ],
     "commands": [
         {"id": "toggle", "title": "Toggle room selection"}, {"id": "all", "title": "Select all rooms"},
@@ -415,6 +428,7 @@ manifest = {
             {"key": "show_map", "type": "switch", "name": "Show map", "default": True},
             {"key": "map_select", "type": "switch", "name": "Select rooms on the map", "default": True},
             {"key": "show_picture", "type": "switch", "name": "Show camera picture", "default": True},
+            {"key": "sort_rooms", "type": "switch", "name": "Sort rooms A to Z", "default": False},
             {"key": "debug", "type": "switch", "name": "Debug: colour every room", "default": False},
             {"key": "map_height", "type": "number", "name": "Map height (set while cleaning)", "min": 120, "max": 900, "step": 20, "default": 400},
         ],

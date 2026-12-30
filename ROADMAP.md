@@ -1,5 +1,7 @@
 # Roadmap (beta)
 
+Status 2026-12-30: items 1 to 4 are built in beta 0.15.0 and wait for a test on a kiosk. Note: the time functions and `sort` need Kiosk Satellite 2026.12.45 or later and give nothing on older releases, so the card leaves those parts out there.
+
 Ideas found by reading Kiosk Satellite 2026.12.45 and the plugin SDK docs on 2026-12-30. Nothing here is built yet.
 Order is by value and risk. Everything is developed in this beta repository first and ported to the release only after testing on a kiosk.
 
@@ -8,7 +10,7 @@ Order is by value and risk. Everything is developed in this beta repository firs
 - "Last cleaned 6 d ago" from the integration's cleaning history sensor (`sensor.<prefix>_cleaning_history`, a timestamp), using the new template functions `hours_since` / `days_since`.
 - Consumable bars colored green, amber and red with a multi-stop gradient (3+ colors are now allowed on `box` and `vector` fills).
 - Rooms and similar lists ordered with the new `sort(list, x => key)`.
-- Needs a Kiosk Satellite release with those template functions (2026.12.37 or newer, to be confirmed against the SDK docs before raising `minAppVersion`).
+- Needs Kiosk Satellite 2026.12.45 or later for `hours_since`, `days_since` and `sort`; on older releases they give null and the card shows nothing extra.
 
 ## 2. Per-role access to the views (no code)
 

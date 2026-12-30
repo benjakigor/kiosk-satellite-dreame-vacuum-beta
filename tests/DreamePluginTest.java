@@ -15,6 +15,7 @@ public final class DreamePluginTest {
     static List<Map<String, Object>> calls = new ArrayList<>();
     static PluginHost.CommandCallback pendingCall;
     static Object stateReply;
+    static List<String> spoken = new ArrayList<>();
 
     static PluginHost host() {
         return (PluginHost) Proxy.newProxyInstance(PluginHost.class.getClassLoader(), new Class<?>[] {PluginHost.class}, (proxy, method, args) -> {
@@ -30,12 +31,26 @@ public final class DreamePluginTest {
                     pendingCall = (PluginHost.CommandCallback) args[1];
                     return null;
                 case "executeCommand":
+                    if ("speak".equals(args[0])) {
+                        spoken.add((String) ((Map<?, ?>) args[1]).get("text"));
+                        ((PluginHost.CommandCallback) args[2]).onResult(true, null, null);
+                        return null;
+                    }
                     ((PluginHost.CommandCallback) args[2]).onResult(true, stateReply, null);
                     return null;
                 default:
                     return null;
             }
         });
+    }
+
+    static Map<String, Object> report(String text) {
+        Map<String, Object> event = new HashMap<>();
+        event.put("result", text);
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("type", "event");
+        payload.put("event", event);
+        return payload;
     }
 
     static Map<String, Object> args(String... parts) {
@@ -112,6 +127,31 @@ public final class DreamePluginTest {
         plugin.execute("start", args("vacuum.l10s_pro", "Groundfloor"));
         @SuppressWarnings("unchecked") Map<String, Object> some = (Map<String, Object>) calls.get(0).get("service_data");
         assert Arrays.asList(2).equals(some.get("segments")) && Integer.valueOf(3).equals(some.get("repeats")) : some;
+        // Announcements: the first report is silent, a finished clean and a new error are spoken once.
+        DreamePlugin talker = new DreamePlugin();
+        Map<String, Object> on = new HashMap<>();
+        on.put("vacuum", "vacuum.l10s_pro");
+        on.put("announce", Boolean.TRUE);
+        on.put("quiet_from", 0);
+        on.put("quiet_to", 0);
+        talker.start(host(), on);
+        spoken.clear();
+        talker.onEvent("ks.ha.subscription.announce", report("docked|no_error|completed"));
+        assert spoken.isEmpty() : spoken;
+        talker.onEvent("ks.ha.subscription.announce", report("cleaning|no_error|in_progress"));
+        talker.onEvent("ks.ha.subscription.announce", report("returning|no_error|completed"));
+        assert spoken.isEmpty() : spoken;
+        talker.onEvent("ks.ha.subscription.announce", report("docked|no_error|completed"));
+        assert spoken.equals(Arrays.asList("Cleaning finished.")) : spoken;
+        talker.onEvent("ks.ha.subscription.announce", report("docked|no_error|completed"));
+        assert spoken.size() == 1 : spoken;
+        talker.onEvent("ks.ha.subscription.announce", report("error|wheel_stuck|failed"));
+        talker.onEvent("ks.ha.subscription.announce", report("error|wheel_stuck|failed"));
+        assert spoken.size() == 2 && "The vacuum needs help: wheel stuck.".equals(spoken.get(1)) : spoken;
+        // A clean that is stopped and sent home does not say it finished.
+        talker.onEvent("ks.ha.subscription.announce", report("cleaning|no_error|in_progress"));
+        talker.onEvent("ks.ha.subscription.announce", report("docked|no_error|cancelled"));
+        assert spoken.size() == 2 : spoken;
         System.out.println("DreamePluginTest OK");
     }
 }

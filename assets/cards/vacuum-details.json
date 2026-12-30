@@ -7,13 +7,17 @@
     "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
     "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused'",
     "mp": "=entity.attributes.selected_map",
-    "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+    "rooms0": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+    "rooms": "=config.sort_rooms == true ? (sort(rooms0, r => r.name) ?? rooms0) : rooms0",
     "floors": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_selected_map', 'options') ?? []",
     "here": "=find(rooms, r => r.id == entity.attributes.current_segment)",
     "mode": "=state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode')",
     "selon": "=true",
     "sel": "=data.dreame.sel ?? []",
-    "nsel": "=len(filter(rooms, r => contains(sel, entity.id + '|' + mp + '|' + r.id)))"
+    "nsel": "=len(filter(rooms, r => contains(sel, entity.id + '|' + mp + '|' + r.id)))",
+    "lch": "=hours_since(state('sensor.' + (config.prefix ?? 'l10s_pro') + '_cleaning_history'))",
+    "lcd": "=days_since(state('sensor.' + (config.prefix ?? 'l10s_pro') + '_cleaning_history'))",
+    "lc": "=lch == null ? '' : (lch < 1 ? 'just now' : (lch < 48 ? lch + ' h ago' : lcd + ' d ago'))"
   },
   "children": [
     {
@@ -38,7 +42,7 @@
       "let": {
         "v": "=round(entity.attributes.main_brush_left ?? 0)",
         "h": "=entity.attributes.main_brush_time_left ?? 0",
-        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+        "c": "=v < 50 ? mix('#ef4444', '#f59e0b', clamp(v, 0, 50) / 50) : mix('#f59e0b', '#22c55e', (clamp(v, 50, 100) - 50) / 50)"
       },
       "children": [
         {
@@ -93,7 +97,7 @@
       "let": {
         "v": "=round(entity.attributes.side_brush_left ?? 0)",
         "h": "=entity.attributes.side_brush_time_left ?? 0",
-        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+        "c": "=v < 50 ? mix('#ef4444', '#f59e0b', clamp(v, 0, 50) / 50) : mix('#f59e0b', '#22c55e', (clamp(v, 50, 100) - 50) / 50)"
       },
       "children": [
         {
@@ -148,7 +152,7 @@
       "let": {
         "v": "=round(entity.attributes.filter_left ?? 0)",
         "h": "=entity.attributes.filter_time_left ?? 0",
-        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+        "c": "=v < 50 ? mix('#ef4444', '#f59e0b', clamp(v, 0, 50) / 50) : mix('#f59e0b', '#22c55e', (clamp(v, 50, 100) - 50) / 50)"
       },
       "children": [
         {
@@ -203,7 +207,7 @@
       "let": {
         "v": "=round(entity.attributes.mop_pad_left ?? 0)",
         "h": "=entity.attributes.mop_pad_time_left ?? 0",
-        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+        "c": "=v < 50 ? mix('#ef4444', '#f59e0b', clamp(v, 0, 50) / 50) : mix('#f59e0b', '#22c55e', (clamp(v, 50, 100) - 50) / 50)"
       },
       "children": [
         {
@@ -258,7 +262,7 @@
       "let": {
         "v": "=round(entity.attributes.sensor_dirty_left ?? 0)",
         "h": "=entity.attributes.sensor_dirty_time_left ?? 0",
-        "c": "=v < 15 ? 'red' : (v < 30 ? 'amber' : 'green')"
+        "c": "=v < 50 ? mix('#ef4444', '#f59e0b', clamp(v, 0, 50) / 50) : mix('#f59e0b', '#22c55e', (clamp(v, 50, 100) - 50) / 50)"
       },
       "children": [
         {

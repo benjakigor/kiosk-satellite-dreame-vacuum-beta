@@ -4,16 +4,15 @@
 
 A native dashboard card for [Kiosk Satellite](https://github.com/jxlarrea/kiosk-satellite) that follows the Dreame app,
 for robots run by the [Tasshack `dreame_vacuum`](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration.
-Needs Kiosk Satellite 2026.12.18 or newer.
+Needs Kiosk Satellite 2026.12.41 or newer.
 
 ## What it does
 
 - **Map** while the vacuum works: the live picture of the integration's map camera (robot, charger, rooms, walls, path) on the left. It is for watching only, you cannot touch it. When the vacuum is idle the card shows the room list instead; the map comes back as a big picture in the **Map and zones** view (see below).
 - **Controls** on the right: one Start / Pause / Resume button, Dock, Locate, cleaning mode (Sweep / Mop / Sweep & Mop), suction power, water volume, cleaning times (x1, x2, x3).
 - **Floors and rooms**: the floor chips switch the saved map. Tap rooms in the list (or on the picture in the **Map and zones** view) to select several, then press **Start**: it cleans the selected rooms, or the whole map when none is selected, as many times as **Cleaning times** says. The button reads **Start all rooms** or **Start N selected**; a small **Clear** button next to the room hint drops the selection. The selection is kept by the plugin itself: no Home Assistant helper is needed. While the vacuum cleans, only Pause and Dock (Stop) react; room and floor selection and the settings are hidden. Map height only shows while the vacuum cleans, so set it during a cleaning.
-- **Popup** (tap the header, no map): consumables (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
-
-Not included: zone and spot cleaning and no-go zones (they need map coordinates). Use the Dreame Vacuum Map Card for those.
+- **Header** shows the status, battery and, when idle, when the last cleaning was ("cleaned 6 d ago", needs Kiosk Satellite 2026.12.45 or later, otherwise left out). **Sort rooms A to Z** in the card settings orders the room list by name.
+- **Popup** (tap the header, no map): consumables with bars that fade from red through amber to green (long press to reset), carpet, obstacle avoidance, tight mopping, resume cleaning, customized cleaning, cleaning sequence, multi-floor map, Do not disturb, child lock, voice volume, totals.
 
 ## Card settings
 
@@ -41,16 +40,17 @@ Rooms are drawn as boxes, so rooms that overlap are told apart by drawing the sm
 3. Review the plugin and choose **Trust and install**.
 4. Add the card: **Add card > Dreame Vacuum Beta**.
 
-Requires the [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration (HACS) and Kiosk Satellite 2026.12.18 or later.
+Requires the [Dreame Vacuum](https://github.com/Tasshack/dreame-vacuum) Home Assistant integration (HACS) and Kiosk Satellite 2026.12.41 or later.
 
 _This is an unofficial plugin. It is not affiliated with Dreame or Tasshack._
 
 ## Security
 
 - The plugin never receives Home Assistant credentials. It acts through Kiosk Satellite's own connection.
-- It makes two kinds of Home Assistant call: `dreame_vacuum.vacuum_clean_segment` and `vacuum.start`, on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
+- It makes these Home Assistant calls: `dreame_vacuum.vacuum_clean_segment` and `vacuum.start`, on the vacuum entity the card names, after checking that the entity is a `vacuum.*` id, the map name is short and plain and the room ids are numbers.
 - It reads one entity (the vacuum's `rooms` attribute), and makes one network request of its own: the map camera's picture, fetched from your Home Assistant address (never redirected, only a `/api/camera_proxy/camera.*` path, at most 6 MB) when the map changes. Nothing is sent anywhere else.
-- Declared capabilities: `dashboard.card`, `host.read`, `ha`.
+- With announcements on, it also asks Kiosk Satellite to speak a short text through the assistant (`speak`, at most 500 characters).
+- Declared capabilities: `dashboard.card`, `host.read`, `ha`, `view`, `voice.speak`.
 - The repository holds no addresses, tokens or credentials. Releases are built and attached by GitHub Actions only.
 
 ## Development
@@ -74,5 +74,12 @@ The owner directed the design and tests it on a real kiosk. Treat it as communit
 
 ## Beta: map and zones view
 
-The "Map and zones" button on the card opens a full-screen view (needs Kiosk Satellite 2026.12.29 or later). Switch to
-Zone mode, drag the rectangle (or its corners) over the area and press "Clean zone". Made with Claude's help.
+The **Map and zones** button opens a full-screen view (needs Kiosk Satellite 2026.12.29 or later) and **No-go zones** opens a second one. Both use Kiosk Satellite's own header: the tabs pick **Rooms / Zone** or **No-go / No-mop / Wall / Remove**, and the header buttons start, add, delete or reset (on a narrow portrait screen the main one is a floating button). Mode, Suction and Water below the map switch to the next option on every tap. Made with Claude's help.
+
+## Who may use the views
+
+Kiosk Satellite lets you allow or deny each plugin view per role under **Settings > Users & Roles > Plugin views**. The **No-go zones** view changes what the robot may enter, so it is best allowed for admins only.
+
+## Spoken announcements
+
+Under the plugin's settings, **Announcements** lets the assistant say a short message when cleaning finishes and when the vacuum reports an error (`{error}` becomes the error, such as "wheel stuck"). Write the messages in the language of your assistant's voice; leave one empty to turn it off. There is a quiet time (default 22:00 to 07:00), and nothing is said while the assistant is busy, an alarm rings or during a call. Needs Kiosk Satellite 2026.12.41 or later (capability `voice.speak`).

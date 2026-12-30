@@ -13,13 +13,17 @@
     "busy": "=entity.state == 'cleaning' || entity.state == 'returning'",
     "showmap": "=entity.state == 'cleaning' || entity.state == 'returning' || entity.state == 'paused'",
     "mp": "=entity.attributes.selected_map",
-    "rooms": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+    "rooms0": "=entity.attributes.rooms[entity.attributes.selected_map] ?? []",
+    "rooms": "=config.sort_rooms == true ? (sort(rooms0, r => r.name) ?? rooms0) : rooms0",
     "floors": "=attr('select.' + (config.prefix ?? 'l10s_pro') + '_selected_map', 'options') ?? []",
     "here": "=find(rooms, r => r.id == entity.attributes.current_segment)",
     "mode": "=state('select.' + (config.prefix ?? 'l10s_pro') + '_cleaning_mode')",
     "selon": "=true",
     "sel": "=data.dreame.sel ?? []",
-    "nsel": "=len(filter(rooms, r => contains(sel, entity.id + '|' + mp + '|' + r.id)))"
+    "nsel": "=len(filter(rooms, r => contains(sel, entity.id + '|' + mp + '|' + r.id)))",
+    "lch": "=hours_since(state('sensor.' + (config.prefix ?? 'l10s_pro') + '_cleaning_history'))",
+    "lcd": "=days_since(state('sensor.' + (config.prefix ?? 'l10s_pro') + '_cleaning_history'))",
+    "lc": "=lch == null ? '' : (lch < 1 ? 'just now' : (lch < 48 ? lch + ' h ago' : lcd + ' d ago'))"
   },
   "children": [
     {
@@ -53,7 +57,7 @@
               "color": "skin.muted",
               "size": "=size.state",
               "max_lines": 2,
-              "text": "=(st == 'cleaning' ? 'Cleaning' : (st == 'docked' ? (bat < 100 ? 'Charging' : 'Docked') : (st == 'paused' ? 'Paused' : (st == 'returning' ? 'Returning to dock' : (st == 'idle' ? 'Idle' : (st == 'error' ? 'Error' : st)))))) + (st == 'cleaning' && here != null ? ' · ' + here.name : '') + (st == 'cleaning' ? ' · ' + fixed(entity.attributes.cleaned_area ?? 0, 0) + ' m² · ' + fixed(entity.attributes.cleaning_time ?? 0, 0) + ' min' : '')"
+              "text": "=(st == 'cleaning' ? 'Cleaning' : (st == 'docked' ? (bat < 100 ? 'Charging' : 'Docked') : (st == 'paused' ? 'Paused' : (st == 'returning' ? 'Returning to dock' : (st == 'idle' ? 'Idle' : (st == 'error' ? 'Error' : st)))))) + (st == 'cleaning' && here != null ? ' · ' + here.name : '') + (st == 'cleaning' ? ' · ' + fixed(entity.attributes.cleaned_area ?? 0, 0) + ' m² · ' + fixed(entity.attributes.cleaning_time ?? 0, 0) + ' min' : '') + (!busy && st != 'paused' && lc != '' ? ' · cleaned ' + lc : '')"
             }
           ]
         },

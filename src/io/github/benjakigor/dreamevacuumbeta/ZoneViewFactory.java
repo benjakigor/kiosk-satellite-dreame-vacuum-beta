@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import me.jxl.kiosk.plugins.KsTheme;
 import me.jxl.kiosk.plugins.KsViewContext;
+import me.jxl.kiosk.plugins.KsViewHeader;
 import me.jxl.kiosk.plugins.PluginViewFactory;
 
 /**
@@ -51,6 +52,8 @@ final class ZoneViewFactory implements PluginViewFactory {
     private boolean confirmAll;      // the first tap on "Delete all" only asks
     private String lastMessage;      // what the plugin answered to the last add or remove, shown under the map
     private Context appContext;
+    private KsViewContext viewContext;
+    private String headerSig = "";
 
     ZoneViewFactory(DreamePlugin plugin, boolean restrictedOnly) {
         this.plugin = plugin;
@@ -71,6 +74,8 @@ final class ZoneViewFactory implements PluginViewFactory {
     @Override public View create(Context context, KsTheme theme, KsViewContext viewContext) {
         this.theme = theme;
         this.appContext = context;
+        this.viewContext = viewContext;
+        headerSig = "";
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(theme.groundColor());
@@ -107,6 +112,7 @@ final class ZoneViewFactory implements PluginViewFactory {
         timesButton = pill(context, bar, false);
         startButton = pill(context, bar, true);
         root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bar.setVisibility(View.GONE);      // the shared header of Kiosk Satellite carries the tabs and actions; these pills only hold their state
 
         modeButton.setOnClickListener(v -> {
             if (restrictedOnly) {
@@ -203,6 +209,76 @@ final class ZoneViewFactory implements PluginViewFactory {
 
     /** Redraws from the plugin's current numbers. Main thread. */
     private void refresh() {
+        refreshBody();
+        syncHeader();
+    }
+
+    private static final String[] TOOL_TABS = {"nogo", "nomop", "wall", "remove"};
+
+    /** Mirrors the tool or mode and the buttons into the host's header bar. Only sends it when something changed. */
+    private void syncHeader() {
+        if (viewContext == null || canvas == null || startButton == null) return;
+        try {
+            KsViewHeader header = KsViewHeader.create();
+            StringBuilder sig = new StringBuilder();
+            if (restrictedOnly) {
+                header.addTab("nogo", "No-go", "mdi:cancel").addTab("nomop", "No-mop", "mdi:water-off")
+                        .addTab("wall", "Wall", "mdi:minus").addTab("remove", "Remove", "mdi:delete-outline")
+                        .activeTab(TOOL_TABS[tool]);
+                sig.append(tool);
+            } else {
+                header.addTab("rooms", "Rooms", "mdi:floor-plan").addTab("zone", "Zone", "mdi:vector-rectangle")
+                        .activeTab(zoneMode ? "zone" : "rooms");
+                sig.append(zoneMode);
+            }
+            String startText = String.valueOf(startButton.getText());
+            header.addAction("start", startText, restrictedOnly ? (tool == 3 ? "mdi:delete" : "mdi:plus") : "mdi:play", true);
+            sig.append('|').append(startText);
+            if (clearButton.getVisibility() == View.VISIBLE) {
+                String clearText = String.valueOf(clearButton.getText());
+                header.addAction("clear", clearText, "mdi:close-circle-outline", false);
+                sig.append('|').append(clearText);
+            }
+            if (!restrictedOnly) {
+                String timesText = String.valueOf(timesButton.getText());
+                header.addAction("times", timesText, "mdi:repeat", false);
+                sig.append('|').append(timesText);
+            }
+            String next = sig.toString();
+            if (next.equals(headerSig)) return;
+            headerSig = next;
+            viewContext.setHeader(header);
+        } catch (Throwable ignored) {
+            // an older host without the header calls: the view works without them
+        }
+    }
+
+    @Override public void onTabSelected(View view, String tabId) {
+        if (canvas == null || tabId == null) return;
+        if (restrictedOnly) {
+            for (int i = 0; i < TOOL_TABS.length; i++) {
+                if (TOOL_TABS[i].equals(tabId)) {
+                    tool = i;
+                    confirmAll = false;
+                    lastMessage = null;
+                    canvas.setTool(tool);
+                }
+            }
+        } else {
+            zoneMode = "zone".equals(tabId);
+            canvas.setZoneMode(zoneMode);
+        }
+        refresh();
+    }
+
+    @Override public void onAction(View view, String actionId) {
+        if (canvas == null || actionId == null) return;
+        if ("start".equals(actionId)) startButton.performClick();
+        else if ("clear".equals(actionId)) clearButton.performClick();
+        else if ("times".equals(actionId)) timesButton.performClick();
+    }
+
+    private void refreshBody() {
         if (canvas == null) return;
         DreamePlugin.Snapshot s = plugin.snapshot(mapName);
         canvas.setSnapshot(s);
